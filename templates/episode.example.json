@@ -1,0 +1,37 @@
+{
+  "format": "cooking_show",
+  "seed": 3,
+  "assets": {
+    "selfies": "selfies/*.jpg",
+    "host_head": "host/chef_head.png",
+    "host_body": "host/chef_body.png",
+    "logo": "host/app_logo.png",
+    "voiceover": "audio/voiceover.m4a"
+  },
+  "show": {"brand": "YourApp", "episode": "Episode 1", "name": "YourName"},
+  "opener": {"greeting": "Evening, YourName", "prompt": "/stop-motion-head", "model": ["Model", "Fast"]},
+  "beats": [
+    {"id": "hook", "scene": "split_hook",
+     "say": "This paper-cut stop-motion trend? Wait. You can make it in YourApp?",
+     "stickers": ["This", "paper-cut", "stop-motion", "trend?"], "wait": "Wait", "make": "You can make it in",
+     "send_on": "YourApp"},
+    {"id": "intro", "scene": "intro_title", "say": "Hi, I'm YourName, and this is Cooking with YourApp."},
+    {"id": "menu", "scene": "menu", "say": "Today's menu: a stop-motion paper head.",
+     "caption": ["a stop-motion", "paper head"]},
+    {"id": "step1", "scene": "step", "content": "attach",
+     "say": "Ingredients: five selfies, five faces. Drop them in.",
+     "note": ["Step 1:", "- 5 selfies", "- 5 faces", "- drop them in"]},
+    {"id": "step2", "scene": "step", "content": "prompt",
+     "say": "Tell YourApp: cut me out like paper, on a green cutting mat.",
+     "prompt": "cut me out like paper, on a green cutting mat", "type_from": "cut",
+     "note": ["Step 2:", "- cut me out", "  like paper", "- green mat"]},
+    {"id": "step3", "scene": "step", "content": "nudge",
+     "say": "Secret sauce: nudge me a little every frame.",
+     "note": ["Step 3:", "- nudge me", "  every frame"]},
+    {"id": "step4", "scene": "step", "content": "serve",
+     "say": "Add a mustache, and YourApp serves the video.",
+     "note": ["Step 4:", "- add props", "- serve!"]},
+    {"id": "cta", "scene": "cta", "say": "Comment ORDER UP for the skill. Bon appétit!",
+     "keyword": "ORDER UP", "line": "for the skill", "signoff": "Bon appétit!"}
+  ]
+}

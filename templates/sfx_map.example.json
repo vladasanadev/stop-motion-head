@@ -1,0 +1,19 @@
+{
+  "_comment": "role: [file-name substring, start s, length s (null = whole file), peak dBFS]. Matched against the files in --sfx-dir. Any role left out (or not found) falls back to the built-in synthesised sound.",
+  "pop":     ["Cartoon, Pop, Mouth, Finger", 0.0, 0.25, -11],
+  "pop2":    ["Cartoon, Pop, Various", 0.0, 0.40, -12],
+  "pop3":    ["Cartoon, Pop, Various", 0.51, 0.40, -12],
+  "click":   ["Mouse, Apple, Mighty Mouse, Click", 0.0, null, -8],
+  "typing":  ["Keyboard, Razer, Typing, Slow", 0.0, 6.0, -12],
+  "whoosh":  ["Swooshes, Whoosh, Airy, Light 03", 0.0, 0.54, -9],
+  "swish":   ["Swooshes, Swish, Fast, Clothy", 0.18, 0.50, -14],
+  "magic":   ["Magic, Shimmer, Magic Spell, Bright, Shimmer", 0.0, 1.6, -12],
+  "twinkle": ["Wand, Spell, Appear, Twinkle 03", 0.65, 1.2, -13],
+  "success": ["Magic, Shimmer, Wand, Ping, Twinkle, Sweet, Strum", 0.0, 1.2, -12],
+  "paper":   ["Paper, Handle, Scrunch", 0.0, 0.7, -11],
+  "boing":   ["Boing, Cartoon Jump", 0.02, 0.6, -12],
+  "kiss":    ["Human, Kiss 03", 0.0, 0.47, -13],
+  "ding":    ["Click, UI Buttons, Ping, Select", 0.0, 0.6, -13],
+  "notif":   ["Click, UI Buttons, Confirm, Menu", 0.0, 0.5, -13],
+  "flash":   ["Camera, Flash, Modern, Design 04", 0.15, 0.5, -13]
+}

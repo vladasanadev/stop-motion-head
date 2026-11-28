@@ -1,0 +1,5 @@
+#!/usr/bin/env bash
+# Run the stop-motion-head CLI from anywhere:  ~/.claude/skills/stop-motion-head/stopmo-cli <command> ...
+DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+PY="$DIR/.venv/bin/python"; [ -x "$PY" ] || PY=python3
+PYTHONPATH="$DIR${PYTHONPATH:+:$PYTHONPATH}" exec "$PY" -m stopmo "$@"
