@@ -1,9 +1,9 @@
 # stop-motion-head
 
-**Cook the viral paper stop-motion head trend with Claude, from 5 selfies to a finished 1080×1920 reel, fully
-local.**
+**Cook the viral paper stop-motion head trend with Claude, from photos of yourself, a script and your voice to a
+finished 1080×1920 reel, fully local.**
 
-Your selfies become scissor-cut, photocopied paper heads that swap on a green cutting mat the way hand-made
+Your photos become scissor-cut paper heads that swap on a green cutting mat the way hand-made
 stop motion does: one head, many expressions, a little wobble every frame. On top of that sits a full
 **"Cooking with &lt;App&gt;"** collage-reel format (chat-app opener, show sign, menu, four recipe steps on a silver
 platter, comment CTA), with every sticker and sound cued to the words in your voiceover.
@@ -21,7 +21,7 @@ stock images, makes no API calls and uploads nothing: Pillow, NumPy and a bundle
 | `stopmo heads "selfies/*.jpg" heads/` | Aligned paper-head PNGs (same face size and position) to drop into CapCut, Canva or Premiere | ~15 s |
 | `stopmo episode episode.json` | A complete 25–30 s **Cooking with &lt;App&gt;** reel, timed to your voiceover, with about 60 sound effects | ~25 s |
 
-<sub>*Apple M-series, 9 selfies, after the first run (cut-outs are cached).</sub>
+<sub>*Apple M-series, 9 photos, after the first run (cut-outs are cached).</sub>
 
 ## Quickstart: in Claude Code
 
@@ -30,16 +30,16 @@ git clone https://github.com/vladasanadev/stop-motion-head ~/.claude/skills/stop
 ~/.claude/skills/stop-motion-head/setup.sh
 ```
 
-Then open Claude Code, attach your selfies, and ask:
+Then open Claude Code, attach photos of yourself (the more the better), and ask:
 
-> /stop-motion-head make me the paper stop-motion head with these selfies
+> /stop-motion-head make me the paper stop-motion head with these photos
 
 or, for the full reel:
 
 > /stop-motion-head turn my script and voiceover into a Cooking with Claude episode
 
-Claude checks your materials, writes the episode spec from your script, renders a contact sheet so you can review
-it, then renders the MP4.
+Claude checks your materials, cleans up your voiceover (cuts retakes, crisp EQ, even loudness), writes the episode
+spec from your script, renders a contact sheet so you can review it, then renders the MP4.
 
 ## Quickstart: CLI only
 
@@ -52,27 +52,27 @@ cp templates/episode.example.json ~/my-episode/episode.json   # edit names, scri
 ./stopmo-cli episode ~/my-episode/episode.json --voice ~/my-episode/vo.m4a
 ```
 
-## Mise en place: what to prepare
+## What to prepare
 
-The selfies make or break the effect. The full guide, with shot list and voiceover tips, is in
-**[docs/materials.md](docs/materials.md)**.
+Just three things. The full guide is in **[docs/materials.md](docs/materials.md)**.
 
-| | Minimum | Best |
-|---|---|---|
-| **Selfies** | 3 | **5–9**, one face each, face ≥ 400 px tall, eyes visible, *different expressions* (smile, grin, kiss face, side-eye, looking up), one or two **with and without glasses** |
-| **Voiceover** | none (timing is estimated) | 20–30 s, quiet room, no music. Word timings come from faster-whisper |
-| **Host head / body** | none (first selfie is used) | your own "big-head" collage (chef hat + moustache), any background |
-| **App logo** | none | PNG of the app you're demoing |
-| **Sound library** | none (all sounds synthesised) | your licensed effects folder + a role map ([template](templates/sfx_map.example.json)) |
+| | |
+|---|---|
+| **Photos of yourself** | **As many as you have: the more, the better.** Any number from 2 up; every extra expression makes the stop motion livelier. One face per photo, eyes visible, any background. Real, unedited selfies are perfect. |
+| **Your script** | What you'll say, one line per beat (about 70 words for a 25–30 s reel). Claude can help you write it. |
+| **Your recorded voice** (ideal) | A phone voice memo is fine. Fluffed a line? Say it again: the last take is kept and the earlier ones are cut. Without a recording you get a timed preview. |
+
+Optional: your own "big head" host collage, real prop photos (a cake, a pot), your app's logo, your licensed sound
+library.
 
 ## How it works
 
 ```mermaid
 flowchart LR
-    S[selfies] --> C["cut-out<br/>Apple Vision / rembg"]
+    S[your photos] --> C["cut-out<br/>Apple Vision / rembg"]
     C --> P["paper head<br/>superellipse scissor cut<br/>photocopy B&W, white edge"]
     P --> A["align<br/>same face size + centre"]
-    V[voiceover] --> T["faster-whisper<br/>word timings"]
+    V[voiceover] --> E["voice edit<br/>cut retakes · pauses · crisp EQ"] --> T["faster-whisper<br/>word timings"]
     J[episode.json] --> R
     T --> R["recipe<br/>scenes → timed paper pieces"]
     A --> R
@@ -80,6 +80,15 @@ flowchart LR
     G --> F["ffmpeg<br/>1080×1920 H.264 + mix"]
     R --> X["sound bed<br/>pops · clicks · typing · magic"] --> F
 ```
+
+**The voice decides whether a reel performs**, so it gets real treatment: retakes cut on the quiet gaps, pauses
+inserted where a card needs reading time, a crisp voice chain (de-mud, presence, air, de-ess, compression),
+loudness normalised to −15 LUFS, and every sound effect ducked under the voice while you talk.
+
+Mix stop motion with smooth motion where it helps: an **animated collage card** (a road that draws itself,
+clouds and you sliding in, words landing in a text box on your voice) opens the reel at 30 fps, while every paper
+piece around it keeps the hand-animated 10 fps feel. Bring your own real props (a cake on your palm, a steel pot,
+a cherry dropping on "wait"). The mix of realistic photos and made-up paper details is the look.
 
 What makes it read as real stop motion and not "animated stickers":
 
@@ -111,13 +120,14 @@ stopmo-cli               CLI entry point (uses the skill's own venv)
 setup.sh                 one-time setup
 stopmo/
   core.py                canvas, stop-motion clock, boil, die-cut, element model
-  heads.py               selfies → aligned paper heads
+  heads.py               photos → aligned paper heads
   cutout.py              Apple Vision / rembg cut-outs + face landmarks (cached)
   props.py               procedural props: sky field, cutting mat, platter, cloche, pot, bowl, sticky note…
   paper_type.py          ransom-note words, notebook scraps, script names, tags, outlined captions, stamps
   chatui.py              chat-app home screen for the split opener (bring your own logo)
   timing.py              script ↔ voiceover word alignment (or estimated pace)
-  sfx.py                 sound roles: your library or built-in synthesis
+  sfx.py                 sound roles: your library or built-in synthesis; ducking under the voice
+  voice.py               voiceover edit: cut retakes, insert pauses, crisp / warm chain, loudness
   render.py              parallel renderer → ffmpeg
   recipes/cooking_show.py  the episode format (scenes)
 templates/               episode + sound-map examples

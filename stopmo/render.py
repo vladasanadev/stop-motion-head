@@ -12,7 +12,7 @@ from pathlib import Path
 
 from PIL import Image
 
-from .core import ANIM_FPS, FPS, H, W, El, draw, ffmpeg
+from .core import ANIM_FPS, FPS, H, W, El, draw, ffmpeg, smooth_live, step
 
 
 def q(t: float) -> float:
@@ -27,19 +27,23 @@ class Reel:
         self.els: list[El] = []
         self.sounds: list[tuple] = []        # (t, role, length)
         self.typing_spans: list[tuple] = []
+        self.mix: dict = {}                  # {"sfx_gain_db": -3, "voice_gain_db": 0} from the spec
 
     # ------------------------------------------------------------ building
     def add(self, el: El, sound=True) -> El:
-        el.t0, el.t1 = q(el.t0), q(min(el.t1, self.duration))
+        if el.smooth:      # smooth pieces keep frame accuracy; stop-motion pieces snap to the step grid
+            el.t0, el.t1 = round(el.t0 * FPS) / FPS, round(min(el.t1, self.duration) * FPS) / FPS
+        else:
+            el.t0, el.t1 = q(el.t0), q(min(el.t1, self.duration))
         if el.t1 <= el.t0:
             return el
         self.els.append(el)
         if sound and el.sfx:
-            self.sounds.append((q(el.sfx_at) if el.sfx_at is not None else el.t0, el.sfx, None))
+            self.sounds.append((el.sfx_at if el.sfx_at is not None else el.t0, el.sfx, None))
         return el
 
     def sound(self, t, role, length=None):
-        self.sounds.append((q(t), role, length))
+        self.sounds.append((t, role, length))
 
     def typing(self, t0, t1):
         self.typing_spans.append((q(t0), q(t1)))
@@ -66,45 +70,60 @@ class Reel:
         return path
 
     # ------------------------------------------------------------ output
-    def render_sfx(self, path, library, voice=None, voice_gain_db=0.0):
+    def render_sfx(self, path, library, voice=None, voice_gain_db=0.0, sfx_gain_db=0.0, duck_db=0.0):
         from .sfx import Track
-        tr = Track(self.duration, library)
+        tr = Track(self.duration, library, sfx_gain_db)
         for t, role, length in sorted(self.sounds, key=lambda s: s[0]):
             tr.add(role, t, length)
         for t0, t1 in self.typing_spans:
             tr.typing(t0, t1)
-        tr.write(path, voice=voice, voice_gain_db=voice_gain_db)
+        tr.write(path, voice=voice, voice_gain_db=voice_gain_db, duck_db=duck_db)
         return tr.log
 
     def render(self, out, audio=None, workers=None, crf=17):
-        n = int(round(self.duration * ANIM_FPS))
+        """Render at the full FPS. Frames inside one stop-motion step with no smooth motion are identical, so
+        each such run is drawn once and written several times; smooth moments are drawn every frame."""
+        n = int(round(self.duration * FPS))
         out = Path(out)
         out.parent.mkdir(parents=True, exist_ok=True)
         cmd = [ffmpeg(), "-hide_banner", "-loglevel", "error", "-y", "-f", "rawvideo", "-pix_fmt", "rgb24",
-               "-s", f"{self.size[0]}x{self.size[1]}", "-framerate", str(ANIM_FPS), "-i", "-"]
+               "-s", f"{self.size[0]}x{self.size[1]}", "-framerate", str(FPS), "-i", "-"]
         if audio:
             cmd += ["-i", str(audio)]
-        cmd += ["-vf", f"fps={FPS},scale=out_color_matrix=bt709:out_range=tv,format=yuv420p",
+        cmd += ["-vf", "scale=out_color_matrix=bt709:out_range=tv,format=yuv420p",
                 "-c:v", "libx264", "-preset", "medium", "-crf", str(crf), "-colorspace", "bt709",
                 "-color_primaries", "bt709", "-color_trc", "bt709"]
         if audio:
             cmd += ["-c:a", "aac", "-b:a", "256k", "-shortest"]
         cmd += ["-movflags", "+faststart", str(out)]
+        runs = []                       # (time to draw, how many output frames show it)
+        for i in range(n):
+            t = i / FPS
+            key = ("s", i) if smooth_live(self.els, t) else ("k", step(t))
+            if runs and runs[-1][0] == key:
+                runs[-1][2] += 1
+            else:
+                runs.append([key, t, 1])
         p = subprocess.Popen(cmd, stdin=subprocess.PIPE)
         global _REEL
         _REEL = self
         workers = workers or max(1, (os.cpu_count() or 4) - 1)
-        times = [i / ANIM_FPS for i in range(n)]
+        times = [r[1] for r in runs]
+        written = 0
         try:
             ctx = mp.get_context("fork")
             with ctx.Pool(workers) as pool:
-                for i, buf in enumerate(pool.imap(_frame_bytes, times, chunksize=2)):
-                    p.stdin.write(buf)
-                    if i % 50 == 0:
-                        print(f"  frame {i}/{n}", flush=True)
+                for (key, _, count), buf in zip(runs, pool.imap(_frame_bytes, times, chunksize=2)):
+                    for _ in range(count):
+                        p.stdin.write(buf)
+                    written += count
+                    if written % 150 < count:
+                        print(f"  frame {written}/{n}", flush=True)
         except (ValueError, OSError):      # no fork (Windows): render serially
-            for t in times:
-                p.stdin.write(_frame_bytes(t))
+            for (key, t, count) in runs:
+                buf = _frame_bytes(t)
+                for _ in range(count):
+                    p.stdin.write(buf)
         p.stdin.close()
         if p.wait() != 0:
             raise RuntimeError("ffmpeg failed")

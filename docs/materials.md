@@ -3,11 +3,12 @@
 The renderer is deterministic. The quality you get out is decided almost entirely by what goes in. Ten minutes
 with these lists saves an hour of re-renders.
 
-## 1. Selfies: the heads
+## 1. Photos of yourself: the heads
 
-**How many:** 5–9. Three works; fewer reads as a slideshow, not stop motion.
+**How many:** as many as you have. The more, the better. Any number from 2 up works, and every extra expression
+makes the swap livelier. Real, unedited selfies are perfect: the point of the format is that anyone can make it.
 
-**Shot list** (one photo each, same day if you can, so hair and make-up match):
+**Ideas for expressions** (one photo each, same day if you can, so hair and make-up match):
 
 | # | Expression | Why |
 |---|---|---|
@@ -27,8 +28,8 @@ with these lists saves an hour of re-renders.
 - Even light. Hard backlight or a very dark face can make face detection fail, and that head then jumps.
 - Hair: loose hair is kept down to the jaw line. Very wide hair gets trimmed at about 1.2 face widths on each side.
 
-**Colour or black-and-white?** The trend is black-and-white photocopy (the default). `--color` keeps colour,
-which looks nice on a sky background.
+**Colour or black-and-white?** Colour is the default: it reads warmer and cleaner on a phone. `--bw` gives the
+classic black-and-white photocopy look.
 
 ## 2. Voiceover: the timing
 
@@ -37,6 +38,10 @@ which looks nice on a sky background.
   Claude to mix it).
 - Read the script as written, one line per beat. Small changes are fine, because words are matched fuzzily, but
   a different sentence won't line up. If you change a line, update `say` in the spec.
+- **Fluffed a line? Just say it again** and keep going. The last take is kept, and the earlier one is cut at the
+  quiet gap (`voice_fx.cuts`).
+- Clarity beats everything: record close to the phone, away from echoey walls. The skill applies a crisp voice chain
+  and normalises loudness, but it can't fix a voice recorded from across the room.
 - Leave a short pause after the hook question. It gives the "ok, wait" sticker room to land.
 
 Without a voiceover the reel still renders, with timing estimated at a natural pace. That's useful for previewing
@@ -65,7 +70,7 @@ stopmo episode episode.json --sfx-dir "~/Sounds/My Library" --sfx-map sfx_map.js
 
 ## 5. Checklist before you render
 
-- [ ] 5–9 selfies in one folder, different expressions
+- [ ] photos of yourself in one folder: as many as you have, different expressions
 - [ ] script written as beats, about 70 words total, matching what you'll say
 - [ ] voiceover recorded (or render a preview first, then record)
 - [ ] host head / body / logo paths filled in the spec (or removed)

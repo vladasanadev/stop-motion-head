@@ -65,7 +65,8 @@ class Cues:
             t += 0.15
 
     def _align(self, tw):
-        a = [norm(w) for (_, _, w) in self.script]
+        # hyphenated script words ("stop-motion") align on their first part: whisper often splits them
+        a = [norm(w.split("-")[0] or w) for (_, _, w) in self.script]
         b = [norm(x["w"]) for x in tw]
         sm = difflib.SequenceMatcher(a=a, b=b, autojunk=False)
         hit = {}

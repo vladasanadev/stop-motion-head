@@ -6,7 +6,7 @@ Two sources per role, picked automatically:
      Point to it with --sfx-dir and --sfx-map (see templates/sfx_map.example.json).
   2. Built-in synthesis: every role has a procedural fallback, so a render never fails for lack of files.
 
-Roles: pop pop2 pop3 click typing whoosh swish magic twinkle paper boing kiss ding flash success notif
+Roles: pop pop2 pop3 click typing whoosh swish magic twinkle paper boing kiss ding flash success notif tick tock
 """
 from __future__ import annotations
 
@@ -22,7 +22,7 @@ from .core import ffmpeg, rng
 SR = 48000
 ROLE_PEAK = {"pop": -12, "pop2": -12, "pop3": -12, "click": -9, "typing": -13, "whoosh": -10, "swish": -13,
              "magic": -12, "twinkle": -13, "paper": -11, "boing": -12, "kiss": -13, "ding": -13, "flash": -13,
-             "success": -12, "notif": -13}
+             "success": -12, "notif": -13, "tick": -17, "tock": -18}
 
 
 # ------------------------------------------------------------------ synthesis
@@ -56,6 +56,12 @@ def _synth(role, seed=0):
         x = np.sin(2 * np.pi * np.cumsum(f) / SR) * _env(len(t), 0.001, 38)
         x[:60] += r.uniform(-1, 1, 60) * 0.6
         return x
+    if role in ("tick", "tock"):        # a clock: short resonant wooden-metal click, tock a little lower
+        t = _t(0.05)
+        f = 3100.0 if role == "tick" else 2350.0
+        x = (np.sin(2 * np.pi * f * t) + 0.5 * np.sin(2 * np.pi * f * 1.51 * t)) * _env(len(t), 0.0004, 120)
+        n = r.uniform(-1, 1, len(t)) * _env(len(t), 0.0002, 400) * 0.5
+        return x + n
     if role == "click":
         t = _t(0.04)
         x = r.uniform(-1, 1, len(t)) * _env(len(t), 0.0003, 260)
@@ -161,8 +167,9 @@ class Library:
 class Track:
     """Sound-effect bed for a reel of `duration` seconds."""
 
-    def __init__(self, duration, library: Library):
+    def __init__(self, duration, library: Library, gain_db=0.0):
         self.lib = library
+        self.gain = 10 ** (gain_db / 20)
         self.buf = np.zeros((int((duration + 2) * SR), 2), np.float32)
         self.duration = duration
         self.log = []
@@ -179,7 +186,7 @@ class Track:
             t -= int(np.argmax(np.abs(a).sum(1))) / SR
         i = max(0, int(t * SR))
         j = min(len(self.buf), i + len(a))
-        self.buf[i:j] += a[: j - i] * (10 ** (gain_db / 20))
+        self.buf[i:j] += a[: j - i] * (10 ** (gain_db / 20)) * self.gain
         self.log.append((round(t, 2), role))
 
     def typing(self, t0, t1):
@@ -191,14 +198,25 @@ class Track:
             self.add("typing", t, min(L, t1 - t))
             t += L
 
-    def write(self, path, voice=None, voice_gain_db=0.0):
-        """Write the mix (voice + effects) as WAV. voice: path to the voiceover (any format ffmpeg reads)."""
+    def write(self, path, voice=None, voice_gain_db=0.0, duck_db=0.0):
+        """Write the mix (voice + effects) as WAV. voice: path to the voiceover (any format ffmpeg reads).
+        duck_db < 0 lowers the effects while the voice is talking (sidechain-style), so words stay on top."""
         n = int(self.duration * SR)
         mix = self.buf[:n].copy()
         if voice:
             raw = subprocess.run([ffmpeg(), "-hide_banner", "-loglevel", "error", "-i", str(voice), "-vn", "-ac", "2",
                                   "-ar", str(SR), "-f", "f32le", "-"], check=True, capture_output=True).stdout
             v = np.frombuffer(raw, np.float32).reshape(-1, 2)[:n] * (10 ** (voice_gain_db / 20))
+            if duck_db:
+                hop = int(0.01 * SR)                                  # 10 ms envelope
+                env = np.abs(v).max(axis=1)
+                frames = np.array([env[i:i + hop].max() for i in range(0, len(env), hop)])
+                talk = np.clip((frames - 0.02) / 0.08, 0, 1)
+                k = np.ones(15) / 15                                   # ~150 ms release smoothing
+                talk = np.maximum(talk, np.convolve(talk, k, mode="same"))
+                g = 10 ** (duck_db * talk / 20)
+                gs = np.repeat(g, hop)[: len(v)]
+                mix[: len(gs)] *= gs[:, None]
             mix[: len(v)] += v
         peak = float(np.abs(mix).max())
         if peak > 0.98:

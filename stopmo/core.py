@@ -41,18 +41,34 @@ _FONT_CANDIDATES = {
     "stamp": ["/System/Library/Fonts/Supplemental/Rockwell.ttc", "/System/Library/Fonts/Supplemental/Impact.ttf",
               "DejaVuSans-Bold.ttf"],
     "sans": ["/System/Library/Fonts/SFNS.ttf", "/System/Library/Fonts/Helvetica.ttc", "DejaVuSans.ttf"],
+    # clean captions: a light italic sans (SF Pro Italic, variable weight), no outline
+    "clean_italic": ["/System/Library/Fonts/SFNSItalic.ttf", "/System/Library/Fonts/HelveticaNeue.ttc",
+                     "DejaVuSans-Oblique.ttf"],
+    # round, easy-to-read serif (New York, variable weight)
+    "round_serif": ["/System/Library/Fonts/NewYork.ttf", "/System/Library/Fonts/Supplemental/Georgia Bold.ttf",
+                    "DejaVuSerif-Bold.ttf"],
 }
+# variable-font axes per kind: (axis values in the font's own order); None = use the face as is
+_FONT_AXES = {"clean_italic": lambda w: [28, 400, w], "round_serif": lambda w: [36, w, 0]}
+_FONT_DEFAULT_WEIGHT = {"clean_italic": 330, "round_serif": 600}
 _FONT_INDEX = {"ChalkboardSE.ttc": 2, "Noteworthy.ttc": 1, "Rockwell.ttc": 1, "SignPainter.ttc": 0,
-               "MarkerFelt.ttc": 1}
+               "MarkerFelt.ttc": 1, "HelveticaNeue.ttc": 8}
 
 
 @lru_cache(None)
-def font(kind: str, size: int) -> ImageFont.FreeTypeFont:
+def font(kind: str, size: int, weight=None) -> ImageFont.FreeTypeFont:
     for path in _FONT_CANDIDATES.get(kind, []) + _FONT_CANDIDATES["serif"]:
         try:
-            return ImageFont.truetype(path, int(size), index=_FONT_INDEX.get(os.path.basename(path), 0))
+            f = ImageFont.truetype(path, int(size), index=_FONT_INDEX.get(os.path.basename(path), 0))
         except OSError:
             continue
+        axes = _FONT_AXES.get(kind)
+        if axes and path.endswith(("SFNSItalic.ttf", "NewYork.ttf")):
+            try:
+                f.set_variation_by_axes(axes(weight or _FONT_DEFAULT_WEIGHT[kind]))
+            except (OSError, ValueError):
+                pass
+        return f
     return ImageFont.load_default()
 
 
@@ -173,6 +189,8 @@ ENTER = {
     "cut":   [1.0],
     "grow":  [0.3, 0.6, 0.88, 1.06, 1.0],
 }
+# 'flip': a print turning over: (x-scale, showing the back?) per step
+FLIP = [(0.12, True), (0.55, True), (0.08, False), (0.7, False), (1.06, False), (1.0, False)]
 
 
 @dataclass
@@ -183,6 +201,9 @@ class El:
     t0, t1   on-screen interval in seconds
     x, y     centre in output pixels
     enter    'pop' | 'drop' | 'grow' | 'cut' | 'slide:<dx>,<dy>' (stepped slide from an offset)
+    smooth   True = continuous 30 fps motion with eased entrances and no jitter (openers, camera-like moves);
+             False (default) = stop-motion: stepped entrances + boil on the ANIM_FPS grid
+    dur      entrance duration in seconds for smooth elements
     boil     jitter amplitude (0 for UI that must stay pin-sharp)
     move     optional callable(t) -> (dx, dy, drot) scripted motion, applied on the stop-motion grid
     z        draw order (low first)
@@ -204,6 +225,8 @@ class El:
     sfx_at: Optional[float] = None
     key: str = ""
     clip: Optional[tuple] = None          # (x0, y0, x1, y1) region the piece is confined to (split screens)
+    smooth: bool = False
+    dur: float = 0.35
     meta: dict = field(default_factory=dict)
 
     def __post_init__(self):
@@ -214,8 +237,37 @@ class El:
         return self.t0 <= t < self.t1
 
 
+def ease_out(p):
+    p = min(1.0, max(0.0, p))
+    return 1 - (1 - p) ** 3
+
+
+def ease_back(p, s=1.6):
+    p = min(1.0, max(0.0, p))
+    return 1 + (s + 1) * (p - 1) ** 3 + s * (p - 1) ** 2
+
+
+def _smooth_entrance(el: El, t: float):
+    p = (t - el.t0) / max(1e-3, el.dur)
+    if el.enter.startswith("slide:"):
+        dx, dy = (float(v) for v in el.enter[6:].split(","))
+        e = ease_out(p)
+        return 1.0, dx * (1 - e), dy * (1 - e), 1.0
+    if el.enter == "pop":
+        return (0.6 + 0.4 * ease_back(p)) if p < 1 else 1.0, 0.0, 0.0, 1.0
+    if el.enter == "grow":
+        return max(0.01, ease_back(p, 1.2)) if p < 1 else 1.0, 0.0, 0.0, 1.0
+    if el.enter == "drop":
+        return 1.0 + 0.3 * (1 - ease_out(p)), 0.0, 0.0, min(1.0, p * 3)
+    if el.enter == "fade":
+        return 1.0, 0.0, 0.0, min(1.0, max(0.0, p))
+    return 1.0, 0.0, 0.0, 1.0
+
+
 def _entrance(el: El, t: float):
     """(scale_mul, dx, dy, alpha) from the stop-motion entrance/exit."""
+    if el.smooth:
+        return _smooth_entrance(el, t)
     i = step(t - el.t0)
     if el.enter.startswith("slide:"):
         dx, dy = (float(v) for v in el.enter[6:].split(","))
@@ -230,6 +282,12 @@ def _entrance(el: El, t: float):
     return s, 0.0, 0.0, 1.0
 
 
+def smooth_live(els, t: float) -> bool:
+    """True when a smooth element is moving at t (the frame can't reuse the stop-motion step's image)."""
+    return any(e.smooth and e.live(t) and (t - e.t0 < e.dur + 0.05 or e.move is not None or callable(e.img))
+               for e in els)
+
+
 def draw(canvas: Image.Image, els, t: float):
     """Draw every live element at time t (stop-motion quantised), back to front."""
     tq = step(t) / ANIM_FPS                 # the stop-motion grid time
@@ -238,11 +296,17 @@ def draw(canvas: Image.Image, els, t: float):
         img = el.img(t, k) if callable(el.img) else el.img
         if img is None:
             continue
+        if el.enter == "flip" and not el.smooth:
+            xs, back = FLIP[min(step(t - el.t0), len(FLIP) - 1)]
+            if back:
+                img = el.meta.get("back") or Image.new("RGBA", img.size, (246, 244, 238, 255))
+            if xs != 1.0:
+                img = img.resize((max(1, round(img.width * xs)), img.height), Image.BICUBIC)
         s, ex, ey, a = _entrance(el, t)
-        bx, by, br = boil(el.key, k, el.boil)
+        bx, by, br = boil(el.key, k, el.boil) if not el.smooth else (0.0, 0.0, 0.0)
         mx = my = mr = 0.0
         if el.move:
-            mx, my, mr = el.move(tq)
+            mx, my, mr = el.move(t if el.smooth else tq)
         if el.clip:
             layer = Image.new("RGBA", canvas.size, (0, 0, 0, 0))
             place(layer, img, el.x + bx + ex + mx, el.y + by + ey + my, el.scale * s, el.rot + br + mr, a)

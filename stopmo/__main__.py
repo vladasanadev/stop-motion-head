@@ -63,7 +63,7 @@ def cmd_heads(args):
     paths = sorted(glob.glob(args.selfies))
     out = Path(args.out)
     out.mkdir(parents=True, exist_ok=True)
-    heads = head_set(paths, face_px=args.face_px, bw=not args.color, cache_dir=out / ".stopmo-cache")
+    heads = head_set(paths, face_px=args.face_px, bw=args.bw, cache_dir=out / ".stopmo-cache")
     for p, im in zip(paths, heads):
         im.save(out / f"{Path(p).stem}_head.png")
     print(f"{len(heads)} paper heads -> {out}")
@@ -77,7 +77,7 @@ def cmd_loop(args):
     if len(paths) < 2:
         sys.exit("need at least 2 selfies")
     cache = Path(args.out).parent / ".stopmo-cache"
-    heads = head_set(paths, face_px=args.face_px, bw=not args.color, cache_dir=cache)
+    heads = head_set(paths, face_px=args.face_px, bw=args.bw, cache_dir=cache)
     R = Reel(args.seconds)
     if args.surface == "sky":
         bg = pr.sky_field(seed=4)
@@ -107,7 +107,9 @@ def _finish(R, args, voice):
     out = Path(args.out)
     out.parent.mkdir(parents=True, exist_ok=True)
     wav = out.with_suffix(".mix.wav")
-    log = R.render_sfx(wav, _lib(args), voice=voice)
+    mix = getattr(R, "mix", {}) or {}
+    log = R.render_sfx(wav, _lib(args), voice=voice, voice_gain_db=mix.get("voice_gain_db", 0.0),
+                       sfx_gain_db=mix.get("sfx_gain_db", 0.0), duck_db=mix.get("duck_db", 0.0))
     t = time.time()
     R.render(out, audio=wav)
     print(f"rendered {out} ({R.duration:.1f}s, {len(log)} sounds) in {time.time() - t:.0f}s")
@@ -140,7 +142,7 @@ def main(argv=None):
     h = sub.add_parser("heads")
     h.add_argument("selfies")
     h.add_argument("out")
-    h.add_argument("--color", action="store_true")
+    h.add_argument("--bw", action="store_true", help="photocopy black-and-white heads (default: colour)")
     h.add_argument("--face-px", type=int, default=260)
     lp = sub.add_parser("loop")
     lp.add_argument("selfies")
@@ -149,7 +151,7 @@ def main(argv=None):
     lp.add_argument("--hold", type=int, default=3, help="stop-motion steps per face (10 steps = 1 s)")
     lp.add_argument("--boil", type=float, default=1.8, help="hand-placement jitter")
     lp.add_argument("--face-px", type=int, default=330)
-    lp.add_argument("--color", action="store_true")
+    lp.add_argument("--bw", action="store_true", help="photocopy black-and-white heads (default: colour)")
     lp.add_argument("--surface", choices=["mat", "sky"], default="mat")
     lp.add_argument("--props", default="mustache,stars")
     ep = sub.add_parser("episode")

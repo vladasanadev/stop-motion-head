@@ -74,6 +74,38 @@ class TestAssets(unittest.TestCase):
         self.assertEqual(im.size, (540, 480))
 
 
+class TestV2Pieces(unittest.TestCase):
+    def test_new_type_and_props(self):
+        for im in (ty.clean("Ingredients", 40), ty.round_caption("a stop-motion", 40), ty.ransom_letters("trend", 50),
+                   pr.burst(120), pr.arrow_clean(120), pr.road([(10, 150), (60, 100), (20, 40)], (20, 6), 0.5, (100, 160))):
+            self.assertEqual(im.mode, "RGBA")
+            self.assertIsNotNone(im.getchannel("A").getbbox())
+
+    def test_smooth_element_has_no_jitter_and_eases_in(self):
+        from stopmo.core import _entrance
+        el = El(Image.new("RGBA", (4, 4)), 0, 1, 0, 0, enter="slide:100,0", smooth=True, dur=0.4)
+        s, dx, _, _ = _entrance(el, 0.2)
+        self.assertTrue(0 < dx < 100)
+        self.assertEqual(_entrance(el, 0.5)[1], 0.0)
+
+    def test_hyphenated_words_align_on_first_part(self):
+        words = [{"w": w, "s": i * 0.5, "e": i * 0.5 + 0.4} for i, w in enumerate("This paper cup stop -motion".split())]
+        c = Cues([{"id": "a", "say": "This paper-cut stop-motion"}], {"words": words})
+        self.assertAlmostEqual(c.word("a", "stop-motion"), 1.5)
+
+
+class TestVoice(unittest.TestCase):
+    def test_pause_shifts_words_after_it_and_lengthens_audio(self):
+        import numpy as np
+        from stopmo.voice import SR, insert_pauses, shift_words
+        words = [{"w": "Vlada", "s": 4.66, "e": 4.92}, {"w": "and", "s": 4.92, "e": 5.22}]
+        out = shift_words(words, [(5.01, 1.0)])
+        self.assertEqual(out[0]["s"], 4.66)
+        self.assertAlmostEqual(out[1]["s"], 5.92)
+        a = np.zeros((SR * 2, 2), np.float32)
+        self.assertEqual(len(insert_pauses(a, [(1.0, 0.5)])), int(SR * 2.5))
+
+
 class TestSound(unittest.TestCase):
     def test_every_role_synthesises(self):
         for role in ("pop", "pop2", "pop3", "click", "typing", "whoosh", "swish", "magic", "twinkle", "success",

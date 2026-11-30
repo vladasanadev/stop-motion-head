@@ -402,8 +402,9 @@ def arrow(w=300, color=(250, 248, 240), seed=0, flip=False) -> Image.Image:
     return shadow(im, blur=4, dx=2, dy=4, opacity=0.35)
 
 
-def mustache(w=300, color=(22, 18, 16)) -> Image.Image:
-    """Curly handlebar moustache (vector): a thick tapering stroke each side ending in a curl."""
+def mustache(w=300, color=(22, 18, 16), hair=0.0) -> Image.Image:
+    """Curly handlebar moustache (vector): a thick tapering stroke each side ending in a curl.
+    hair>0 adds fine strand texture and a lighter sheen (realistic brown look)."""
     s = 4
     W2, H2 = w * s, int(w * 0.42) * s
     im = Image.new("RGBA", (W2, H2), (0, 0, 0, 0))
@@ -427,4 +428,126 @@ def mustache(w=300, color=(22, 18, 16)) -> Image.Image:
                 y = ey - rad + rad * math.sin(a)
                 r = H2 * 0.05 * (1 - 0.45 * q)
             d.ellipse((x - r, y - r, x + r, y + r), fill=color + (255,))
+    if hair:
+        arr = np.array(im).astype(np.float32)
+        strands = _noise(H2, W2, 3, 7, 2, stretch=(6.0, 0.25))
+        sheen = np.clip(1.0 - np.abs(np.linspace(-1, 1, H2))[:, None] * 1.4, 0, 1)
+        arr[..., :3] *= (0.72 + 0.55 * hair * strands[..., None]) * (0.9 + 0.35 * sheen[..., None])
+        im = Image.fromarray(np.clip(arr, 0, 255).astype(np.uint8), "RGBA")
     return shadow(im.resize((w, int(w * 0.42)), Image.LANCZOS), blur=3, dx=2, dy=3, opacity=0.3)
+
+
+def burst(d=360, color=(252, 214, 40), points=11, inner=0.55, seed=0) -> Image.Image:
+    """A flat paper starburst (comic 'pow' shape) to put behind a key word or head."""
+    r = rng("burst", seed)
+    s = 3
+    n = d * s
+    pts = []
+    for k in range(points * 2):
+        rad = n / 2 * (1.0 if k % 2 == 0 else inner * r.uniform(0.9, 1.1))
+        a = math.pi * k / points + r.uniform(-0.05, 0.05)
+        pts.append((n / 2 + rad * math.cos(a), n / 2 + rad * math.sin(a)))
+    im = Image.new("RGBA", (n, n), (0, 0, 0, 0))
+    ImageDraw.Draw(im).polygon(pts, fill=color + (255,))
+    return shadow(paper_grain(im.resize((d, d), Image.LANCZOS), 5, seed), blur=6, dx=3, dy=6, opacity=0.25)
+
+
+def arrow_clean(w=300, color=(255, 255, 255), curve=0.35, thickness=None, flip=False) -> Image.Image:
+    """A clean hand-drawn arrow: one smooth curved stroke with round caps and a two-stroke head."""
+    s = 4
+    h = int(w * 0.55)
+    im = Image.new("RGBA", (w * s, h * s), (0, 0, 0, 0))
+    d = ImageDraw.Draw(im)
+    lw = (thickness or max(6, w // 26)) * s
+    pts = []
+    for i in range(80):
+        p = i / 79
+        x = (0.1 + 0.8 * p) * w * s
+        y = (0.7 - curve * math.sin(p * math.pi)) * h * s
+        pts.append((x, y))
+    d.line(pts, fill=color + (255,), width=lw, joint="curve")
+    for (x, y) in (pts[0], pts[-1]):
+        d.ellipse((x - lw / 2, y - lw / 2, x + lw / 2, y + lw / 2), fill=color + (255,))
+    hx, hy = pts[0]
+    tx, ty = pts[4]
+    ang = math.atan2(ty - hy, tx - hx)
+    for da in (0.55, -0.55):
+        ex, ey = hx + math.cos(ang + da) * w * 0.13 * s, hy + math.sin(ang + da) * w * 0.13 * s
+        d.line((hx, hy, ex, ey), fill=color + (255,), width=lw)
+        d.ellipse((ex - lw / 2, ey - lw / 2, ex + lw / 2, ey + lw / 2), fill=color + (255,))
+    d.ellipse((hx - lw / 2, hy - lw / 2, hx + lw / 2, hy + lw / 2), fill=color + (255,))
+    im = im.resize((w, h), Image.LANCZOS)
+    if flip:
+        im = im.transpose(Image.FLIP_LEFT_RIGHT)
+    return shadow(im, blur=4, dx=0, dy=3, opacity=0.28)
+
+
+def road(path, widths, progress=1.0, size=(990, 1588), asphalt=(74, 74, 80)) -> Image.Image:
+    """A winding paper-collage road along `path` (list of (x, y), near end first) drawn up to `progress` (0..1)
+    of its length: asphalt, white edge lines and a dashed yellow centre line. widths: (near, far) in px."""
+    s = 2
+    W2, H2 = size[0] * s, size[1] * s
+    pts = [(x * s, y * s) for x, y in path]
+    # Catmull-Rom smoothing
+    sm = []
+    for i in range(len(pts) - 1):
+        p0, p1, p2, p3 = pts[max(0, i - 1)], pts[i], pts[i + 1], pts[min(len(pts) - 1, i + 2)]
+        for k in range(12):
+            t = k / 12
+            t2, t3 = t * t, t * t * t
+            sm.append(tuple(0.5 * ((2 * p1[j]) + (-p0[j] + p2[j]) * t + (2 * p0[j] - 5 * p1[j] + 4 * p2[j] - p3[j]) * t2
+                                   + (-p0[j] + 3 * p1[j] - 3 * p2[j] + p3[j]) * t3) for j in (0, 1)))
+    sm.append(pts[-1])
+    n = max(2, int(len(sm) * max(0.0, min(1.0, progress))))
+    sm = sm[:n]
+    im = Image.new("RGBA", (W2, H2), (0, 0, 0, 0))
+    d = ImageDraw.Draw(im)
+    w0, w1 = widths[0] * s, widths[1] * s
+    total = len(path) * 12
+    for layer in ("edge", "asphalt", "dash"):
+        for i in range(len(sm) - 1):
+            f = i / total
+            w = w0 + (w1 - w0) * f
+            if layer == "edge":
+                d.line((sm[i], sm[i + 1]), fill=(236, 236, 232, 255), width=int(w + 2 * s * max(1.0, w / 30)))
+            elif layer == "asphalt":
+                d.line((sm[i], sm[i + 1]), fill=asphalt + (255,), width=int(w))
+            elif (i // 3) % 2 == 0:
+                d.line((sm[i], sm[i + 1]), fill=(240, 196, 60, 255), width=max(1, int(w * 0.07)))
+    for (x, y), w in ((sm[0], w0), (sm[-1], w0 + (w1 - w0) * (len(sm) / total))):
+        d.ellipse((x - w / 2, y - w / 2, x + w / 2, y + w / 2), fill=asphalt + (255,))
+    return im.resize(size, Image.LANCZOS)
+
+
+def stopwatch(d=170, angle=0.0) -> Image.Image:
+    """A little chrome stopwatch: white dial, tick marks, crown and side button, a red hand at `angle` degrees."""
+    s = 4
+    n = d * s
+    H2 = int(n * 1.22)
+    im = Image.new("RGBA", (n, H2), (0, 0, 0, 0))
+    dr = ImageDraw.Draw(im)
+    cx, cy, r = n / 2, H2 - n / 2, n * 0.46
+    # crown + side button
+    dr.rounded_rectangle((cx - n * 0.07, cy - r - n * 0.17, cx + n * 0.07, cy - r - n * 0.06), radius=n * 0.02,
+                         fill=(175, 178, 184, 255))
+    dr.rounded_rectangle((cx - n * 0.12, cy - r - n * 0.21, cx + n * 0.12, cy - r - n * 0.15), radius=n * 0.02,
+                         fill=(150, 153, 160, 255))
+    bx, by = cx + r * 0.78, cy - r * 0.78
+    dr.ellipse((bx - n * 0.06, by - n * 0.06, bx + n * 0.06, by + n * 0.06), fill=(160, 163, 170, 255))
+    # case and dial
+    dr.ellipse((cx - r, cy - r, cx + r, cy + r), fill=(120, 124, 132, 255))
+    dr.ellipse((cx - r * 0.93, cy - r * 0.93, cx + r * 0.93, cy + r * 0.93), fill=(210, 213, 218, 255))
+    dr.ellipse((cx - r * 0.86, cy - r * 0.86, cx + r * 0.86, cy + r * 0.86), fill=(252, 251, 247, 255))
+    for k in range(60):
+        a = math.radians(k * 6 - 90)
+        r0 = r * (0.72 if k % 5 == 0 else 0.78)
+        dr.line((cx + r0 * math.cos(a), cy + r0 * math.sin(a), cx + r * 0.83 * math.cos(a), cy + r * 0.83 * math.sin(a)),
+                fill=(30, 30, 34, 255), width=int(s * (2.2 if k % 5 == 0 else 1)))
+    a = math.radians(angle - 90)
+    dr.line((cx - r * 0.12 * math.cos(a), cy - r * 0.12 * math.sin(a), cx + r * 0.7 * math.cos(a),
+             cy + r * 0.7 * math.sin(a)), fill=(222, 44, 50, 255), width=int(s * 3))
+    dr.ellipse((cx - n * 0.035, cy - n * 0.035, cx + n * 0.035, cy + n * 0.035), fill=(222, 44, 50, 255))
+    # a little glare
+    dr.arc((cx - r * 0.8, cy - r * 0.8, cx + r * 0.8, cy + r * 0.8), 200, 250, fill=(255, 255, 255, 170),
+           width=int(s * 3))
+    return shadow(im.resize((d, int(d * 1.22)), Image.LANCZOS), blur=5, dx=3, dy=6, opacity=0.35)
