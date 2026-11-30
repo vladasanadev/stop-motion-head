@@ -26,7 +26,7 @@ stock images, makes no API calls and uploads nothing: Pillow, NumPy and a bundle
 ## Quickstart: in Claude Code
 
 ```bash
-git clone https://github.com/vladasanadev/top-motion-head-edit ~/.claude/skills/stop-motion-head
+git clone https://github.com/vladasanadev/stop-motion-head ~/.claude/skills/stop-motion-head
 ~/.claude/skills/stop-motion-head/setup.sh
 ```
 
@@ -44,7 +44,7 @@ it, then renders the MP4.
 ## Quickstart: CLI only
 
 ```bash
-git clone https://github.com/vladasanadev/top-motion-head-edit stop-motion-head && cd stop-motion-head
+git clone https://github.com/vladasanadev/stop-motion-head stop-motion-head && cd stop-motion-head
 ./setup.sh                                   # Python venv + bundled ffmpeg + cut-out backend, then runs `doctor`
 ./stopmo-cli loop "~/Pictures/selfies/*.jpg" out/loop.mp4 --seconds 6
 cp templates/episode.example.json ~/my-episode/episode.json   # edit names, script, asset paths
