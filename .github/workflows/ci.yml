@@ -10,3 +10,6 @@ jobs:
       - run: pip install pillow numpy imageio-ffmpeg
       - run: python -m compileall -q stopmo
       - run: python -m unittest discover -s tests -v
+      - uses: actions/setup-node@v4
+        with: {node-version: "22"}
+      - run: node --test tests/world.test.mjs

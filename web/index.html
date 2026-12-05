@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Paper Me, Three Worlds</title>
+    <meta
+      name="description"
+      content="A little paper self. Three impossible worlds. A live, remixable browser scene from stop-motion-head."
+    />
+    <meta name="theme-color" content="#13131b" />
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <main>
+      <canvas
+        id="world"
+        width="1920"
+        height="1080"
+        aria-label="A paper-cut woman and her pig companion travel through a flower arcade, neon city and moon garden."
+      ></canvas>
+    </main>
+    <nav aria-label="Scene controls">
+      <button id="replay" aria-label="Replay film" title="Replay">↺</button>
+      <button id="sound" aria-label="Enable music" title="Music">♫</button>
+      <button
+        id="play"
+        aria-label="Enter play mode: arrow keys to travel, space to jump"
+        title="Play · arrows to travel, space to jump"
+      >
+        ⌁
+      </button>
+      <button
+        id="upload"
+        aria-label="Use your own transparent character image"
+        title="Your character"
+      >
+        ＋
+      </button>
+      <button
+        id="record"
+        aria-label="Export 15-second film"
+        title="Export film"
+      >
+        ↓
+      </button>
+      <a
+        href="https://github.com/vladasanadev/stop-motion-head"
+        aria-label="Get the skill on GitHub"
+        title="Get the skill"
+        >↗</a
+      >
+    </nav>
+    <input type="file" id="character" accept="image/png,image/webp" hidden />
+    <output id="status" aria-live="polite"></output>
+    <script type="module" src="app.js"></script>
+  </body>
+</html>

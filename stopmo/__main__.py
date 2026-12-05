@@ -60,7 +60,7 @@ def cmd_doctor(args):
 
 def cmd_heads(args):
     from .heads import head_set
-    paths = sorted(glob.glob(args.selfies))
+    paths = sorted(glob.glob(os.path.expanduser(args.selfies)))
     out = Path(args.out)
     out.mkdir(parents=True, exist_ok=True)
     heads = head_set(paths, face_px=args.face_px, bw=args.bw, cache_dir=out / ".stopmo-cache")
@@ -73,7 +73,7 @@ def cmd_loop(args):
     from . import props as pr
     from .heads import head_set
     from .render import Reel
-    paths = sorted(glob.glob(args.selfies))
+    paths = sorted(glob.glob(os.path.expanduser(args.selfies)))
     if len(paths) < 2:
         sys.exit("need at least 2 selfies")
     cache = Path(args.out).parent / ".stopmo-cache"

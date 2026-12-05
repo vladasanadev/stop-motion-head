@@ -1,128 +1,105 @@
 ---
 name: stop-motion-head
-description: Make the viral paper cut-out "stop-motion head" trend and full "Cooking with <App>" paper-collage reels from photos of yourself (the more the better), a script and, ideally, your recorded voiceover. Every photo becomes a scissor-cut paper head with a white edge; the heads swap on a green cutting mat at 10 fps with hand-placed jitter, moustaches and stars pop on, and ransom-note words, sticky notes, a silver platter, a stopwatch and a cloche reveal land on the spoken words with matching sound effects. Cleans up the voiceover (cuts retakes, adds pauses, crisp EQ, loudness) and keeps effects under the voice. Renders a 1080x1920 MP4 locally. Use whenever someone shares photos of themselves and asks for a stop-motion head, paper cut-out or cutout animation, a "swapping faces on a cutting mat" loop, a collage or scrapbook reel, a cooking-show tutorial reel, or to turn a script and voiceover into a paper stop-motion edit, even if they never say "stop motion". Also use for exporting paper-head PNGs to use in CapCut or Canva.
+description: Create tactile paper-cut characters, live browser worlds, simple side-scrolling game prototypes, wordless landscape films, swapping-head loops, and voice-timed scrapbook reels. Use when someone requests a paper cutout, stop-motion collage, animated photo character, or a reusable paper animation style. Includes a zero-dependency Canvas 2D browser starter plus local Python tools for extracting paper-head PNGs and rendering portrait MP4s. Keep the user's identity and visual references; choose the output format before choosing a recipe.
 ---
 
-# stop-motion-head
+# Paper characters, little worlds
 
-The trend: a printout of your face, cut out with scissors (white paper edge), laid on a green cutting mat and
-swapped by hand every few frames, so it reads as **one head changing expression**. Props such as glasses and a
-moustache get placed on and off. The cooking-show format wraps the trend in a 25–30 s tutorial: a chat-app opener,
-then "Cooking with <App>", "Today's menu", four steps on a silver platter, and a comment CTA.
+Make photographic characters feel like real paper: cream cut edges, small contact shadows,
+matte materials, tactile grain, layered scenery and deliberately stepped character motion.
+Use smooth camera movement around the paper. Preserve the user's face, hair, clothes and
+requested mood; whimsical can mean a quiet moon garden or a rain-soaked futuristic city.
 
-Everything is code: Pillow + NumPy + a bundled ffmpeg. There are no stock images or paid APIs, and nothing is
-uploaded anywhere.
+Resolve every path below relative to **this SKILL.md's directory**. Do not assume a specific
+agent, operating system, install location, model, paid service or API key.
 
-## 0. Setup (once)
+## Choose the right route
 
-```bash
-cd ~/.claude/skills/stop-motion-head && ./setup.sh      # venv, ffmpeg, faster-whisper, Apple Vision helper
-./stopmo-cli doctor                                     # must print a cut-out backend and ffmpeg
-```
-
-On macOS, cut-outs use Apple Vision (`bin/vision`, compiled from `bin/vision.swift`), which is hair-accurate and
-offline. Elsewhere `setup.sh` installs `rembg`. Below, `stopmo` means `~/.claude/skills/stop-motion-head/stopmo-cli`.
-
-## 1. Collect the materials
-
-Only three things matter. Ask for what's missing; `docs/materials.md` is the guide to share with the user.
-
-| Material | Needed for | What to ask for |
+| User wants | Start here | Inputs |
 |---|---|---|
-| **Photos of yourself** (required) | the paper heads, the "ingredients" | **As many as they have: the more the better.** Any number works from 2 up, and more expressions make livelier stop motion. One face per photo, eyes visible, any background. Real, unedited selfies are best: the point is that anyone can make it. |
-| **Script** (required for episodes) | every cue | The lines they'll say, one line per beat. Help them write it (about 70 words for 25–30 s). |
-| **Recorded voiceover** (ideal) | timing + sound | A phone memo is fine. Retakes are fine too: keep the last take and cut the rest with `voice_fx.cuts`. Without it, timing is estimated and the reel is a preview. |
+| Live world, interactive scene or game prototype | `docs/browser-world.md`, copy `web/` | Transparent character PNG; bundled demo works immediately |
+| Wordless 16:9 film | Same live renderer + `docs/capture.md` | Duration, reference, optional licensed/original music |
+| Photo heads for CapCut / Canva | `./stopmo-cli heads "photos/*.jpg" out/heads` | One or more photos |
+| Swapping-head reel | `./stopmo-cli loop "photos/*.jpg" out/loop.mp4` | At least two photos |
+| Voice-timed portrait tutorial | `docs/portrait-reels.md`, then `docs/spec.md` | Photos, script, ideally voiceover |
 
-Optional extras make it theirs: a host "big head" collage and full-body cut-out (title, steps, CTA; otherwise
-the first photo is used), real prop photos (`assets.images`: a cake on the palm, a steel pot), the app logo, and
-their own licensed sound library (`--sfx-dir` + `--sfx-map`; otherwise sounds are synthesised).
+A browser world does **not** need a script, voiceover, two selfies or the cooking-show format.
+A portrait episode does not become landscape merely by stretching its render. Use the browser
+route for the supplied 1920×1080 landscape demo, or compose a new layout explicitly.
 
-## 2. Pick the deliverable
+## Fastest working browser example
 
-- **Just the trend loop** (fastest; good for "make me the stop-motion head"):
-  `stopmo loop "photos/*.jpg" out/loop.mp4 --seconds 6 [--bw] [--surface sky] [--props mustache,stars]`
-- **Paper heads only** (to use in CapCut or Canva): `stopmo heads "photos/*.jpg" out/heads`
-- **Full episode reel**: write a spec (step 3), then `stopmo episode episode.json`.
-
-## 3. Write the episode spec
-
-Copy `templates/episode.example.json` next to the user's files (asset paths are relative to the spec). The spec
-reference is `docs/spec.md`. Rules that matter:
-
-- **One beat = one spoken line.** `say` must be the line as spoken. Every element is cued to a word of `say`
-  (stickers, cards, captions), so never hand-type seconds. A sticker can show different text from the word it
-  lands on: `["animation", "stop-motion"]`.
-- Keep the reel **20–30 s**: about 70 words at a natural pace.
-- Scenes: `split_hook` → `intro_title` → `menu` → `step` ×4 (`attach`, `prompt`, `nudge`, `serve`) → `cta`. Reorder
-  or drop steps freely; each scene reads only its own beat.
-- `ingredients` = the user's real photos (prints on the plate, chat attachments, paper heads). Keep polished edits
-  for the result (`result` on the serve step).
-- `opener.prompt` is what types itself in the chat box (e.g. the skill's slash command); `show.brand` names the
-  show ("Cooking with <brand>"). `stopwatch` adds a racing stopwatch with a tick-tock ("Claude is fast").
-
-If the user hasn't recorded yet, write the script with them first, render with estimated timing (step 4) so they
-can see it, then give them the exact lines to read.
-
-## 4. The voice (it decides whether the reel performs)
-
-Listen for problems before rendering, then set `assets.voice_fx`:
-- **Retakes / fluffed lines:** transcribe (`faster-whisper`), find the repeated sentence, and cut the earlier take(s)
-  at the quiet gaps (`"cuts": [[start, end]]`, in original-take seconds). Keep the **last** take.
-- **A card needs longer on screen** (a name, a title): `"pauses": [[t, 1.0]]` at the quiet gap after the word.
-- **Sound:** `"preset": "crisp"` (clear and present: de-mud, presence, air, de-ess, compression) or `"warm"`;
-  `"deepen": 0.5–1.0` semitones if asked; `"loudness": -15` LUFS.
-- **Effects never over the voice:** `"mix": {"sfx_gain_db": -10, "duck_db": -8}`. The effects are lowered, then
-  ducked further while the person talks. Check that effects sit 25 dB or more under the voice while talking.
-
-Word timings follow every cut and pause automatically.
-
-## 5. Render, look, fix
+No npm install, bundler, Python packages or API calls are needed for browser playback.
+Python here is only the standard-library file copier / web server; any static server works.
 
 ```bash
-stopmo episode episode.json --stills                       # contact sheet: 3 frames per beat -> out/<name>_stills.jpg
-stopmo episode episode.json --sfx-dir "~/Sounds" --sfx-map sfx_map.json   # final MP4 (+ .mix.wav) in out/
+python3 <skill-root>/scripts/create_world.py ./my-paper-world
+python3 -m http.server 4173 --directory ./my-paper-world
 ```
 
-The first run caches cut-outs, heads and the processed voice in `.stopmo-cache/`, so later runs take seconds.
+Open `http://localhost:4173`. The page is live Canvas 2D, not an embedded movie. Its five-second
+acts are a flower arcade, neon city and moon garden. The music button enables the original
+15-second score; browsers require a user gesture. Plus chooses a local transparent PNG.
+Play mode supports arrows to travel and space / tap to jump into stars. Download exports the
+canvas and music without the page controls. See the capture guide for exact frame export.
 
-**Always check the stills before handing over**, and fix anything that fails:
-1. Every key word is readable at phone size and sits clear of the Instagram/TikTok UI (top 220 px, bottom 440 px;
-   the step captions are allowed down to about y 1500). No sticker covers another sticker's text.
-2. Heads swap in place: the same face size and position. If one photo jumps, it's a bad face detection. Drop it.
-3. Nothing important hides behind the host head (the corner host in the steps sits on top).
-4. The first frame already shows something (the hook must not open on an empty frame).
-5. Every name and title stays up long enough to read (about 1 s or more after it lands).
+When modifying the example, read `web/timeline.js`, `web/scene.js`, and `web/app.js`. Copy the
+starter into the user's project; do not overwrite the installed skill or a nonempty project.
+The demo character is Vlada and her pig: replace it for the user's own identity. Uploaded
+images stay in the browser and are not persisted or sent to a server.
 
-## 6. Sound design
+## Visual rules
 
-Every element carries its own sound role, and the reel never repeats the same pop twice in a row (it rotates
-`pop`, `pop2` and `pop3`):
-- `whoosh` on every scene change, `paper` on each sticky note and sign
-- `click` on each on-screen tap and send, `typing` under the typed prompt, `tick`/`tock` under the stopwatch
-- `magic` on reveals, `twinkle` on stars, `boing` on the moustache, `kiss` on the name and the sign-off,
-  `ding` on the cloche lift and when the stopwatch stops, `flash` on the stamped CTA keyword
+Read `docs/style.md` before drawing or generating new assets.
 
-A user library is matched by file-name substring (`templates/sfx_map.example.json` shows the format). Any role it
-lacks falls back to synthesis.
+- Start with a visible visual hook. No loading-title intro. If the user asks for no words,
+  keep all typography, explanatory cards and captions out of the film canvas.
+- Use a restrained palette per world, a clear silhouette and at least three depth layers.
+- Use photographic cutouts with a narrow cream border; avoid a rectangular photo background.
+- Give paper pieces 10–12 fps pose changes; keep camera and parallax smooth at 30/60 fps.
+- Move or reveal something meaningful; do not substitute a static background for a world.
+- Keep the lead character readable during foreground occlusion and scene transitions.
+- Match scenery and output to the brief. No forced pink palette or gender stereotypes.
+- Music must be original, supplied with appropriate rights, or licensed. Do not claim a
+  recognisable soundtrack or a generated asset is procedural code.
 
-## 7. Extending
+## Preparing character assets
 
-- New scene: write `def my_scene(R, A, spec, beat, cues)` in `stopmo/recipes/cooking_show.py` that adds `El`s and
-  sounds, then register it in `SCENES`. Read `docs/architecture.md` first.
-- New prop: a function in `stopmo/props.py` returning an RGBA image (drawn procedurally; keep the repo asset-free).
-- Motion vocabulary: `enter` = `pop | drop | grow | flip | cut | slide:dx,dy`, `boil` = jitter amplitude, `move(t)`
-  = scripted path, all on the 10 fps stop-motion grid. `smooth=True` pieces (the opener card, the cloche lift-off,
-  steam) move at 30 fps with easing. Use them for "camera" moments, and keep paper pieces stepped.
-- Animated collages (`card` in the hook, `served` after the reveal): split a flat collage into layers (person,
-  stickers, rebuilt background) and list each layer with an entrance. `docs/spec.md` has the format.
+A ready transparent PNG can be used immediately. For a face-only cutout, run the head tools
+below. The bundled two-character atlas uses explicit source rectangles in `scene.js` and
+articulated trouser layers; an arbitrary uploaded PNG uses a single-piece bob / tilt. Do not
+claim automatic rigging or photo-to-full-body generation. For a new rig, prepare separate
+head, body and limb pieces with generous overlaps at pivots, then define their source bounds.
+If image generation is available, use the user's reference and preserve identity, remove
+lettering, keep pieces separate, request transparency and inspect the result before coding.
 
-## Troubleshooting
+## Local portrait tools
 
-| Symptom | Fix |
-|---|---|
-| `need at least 2 photos` | check the `assets.selfies` glob (relative to the spec file) |
-| a head is cut through the hair or too tight | `paper_head(top=…, side=…)` in `stopmo/heads.py` (defaults 1.22 / 1.18 face heights) |
-| a face wasn't found | Vision needs a visible face; very dark or tiny faces fall back to a centred guess. Use another photo |
-| words land early or late | the `say` text differs from what was spoken: fix `say`. Alignment tolerates small differences |
-| a cut leaves a click or swallows a word | move the cut edges into the quiet gap (look for about -60 dB) and re-render |
-| no `bin/vision` | install Xcode command line tools (`xcode-select --install`) and re-run `./setup.sh` |
+```bash
+cd <skill-root>
+./setup.sh --lite       # Pillow, NumPy, bundled FFmpeg and a cutout backend
+./stopmo-cli doctor
+./stopmo-cli heads "~/Pictures/selfies/*.jpg" out/heads
+./stopmo-cli loop "~/Pictures/selfies/*.jpg" out/loop.mp4 --seconds 6
+```
+
+Full `./setup.sh` also installs transcription for voice-timed episodes. macOS uses Apple Vision
+when it compiles successfully; otherwise setup installs rembg. The portrait loop/episode
+commands output 1080×1920. Original voice processing, word alignment and sound libraries
+remain in `docs/portrait-reels.md`; spec details are in `docs/spec.md`.
+
+## Verify and deliver
+
+1. Open the real browser page. Inspect a frame from each world, transitions, character seams,
+   foreground occlusion and actual play/upload/music controls. Check browser errors.
+2. Check the exported film's dimensions, frame count, duration and audio. Watch samples from
+   all acts. Do not call a generated recording a live website.
+3. Run relevant checks: `node --test tests/world.test.mjs` for timeline logic;
+   `python -m unittest discover -s tests -v` for Python tools (Pillow, NumPy, imageio-ffmpeg).
+4. Give the user the actual page / video / source requested. Describe supported capabilities
+   accurately. Do not guarantee views, engagement or virality.
+
+For extending the Python renderer, read `docs/architecture.md`. For browser extensions,
+keep rendering deterministic from time, separate UI from the filmed canvas, and preserve
+reduced-motion support. Publishing, repository writes and external uploads follow the
+user's authorization; ordinary local rendering and fixes do not require an extra checkpoint.

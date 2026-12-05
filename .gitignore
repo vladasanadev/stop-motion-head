@@ -6,3 +6,5 @@ bin/vision
 out/
 *.mix.wav
 .DS_Store
+.vercel/
+*.render.log

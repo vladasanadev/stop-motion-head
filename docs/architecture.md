@@ -20,8 +20,8 @@ El(img, t0, t1, x, y,            # image (or callable(t, k) -> image), on-screen
 ```
 
 - **The stop-motion clock.** `step(t) = floor(t * ANIM_FPS)`. Jitter (`boil`) and entrances are functions of the
-  step, and every `t0`/`t1` is snapped to the grid (`render.q`). So only `ANIM_FPS` unique frames per second
-  exist. The renderer draws just those and lets ffmpeg hold each one for 3 output frames.
+  step. Ordinary paper elements hold their poses on that grid; `smooth=True` elements evaluate at
+  the output frame rate for camera-like movement, steam and reveals.
 - **Determinism.** Every random choice (jitter, torn edges, swap order) comes from `rng(key…)`, which is seeded
   by a hash of its key, so a re-render is byte-identical, and two pieces sharing a `key` move together (the
   moustache shares the head's key, so it stays on the lip).
@@ -62,5 +62,6 @@ and writes the voice + effects mix.
    returning `(Reel, Cues, voice, spec)`, and dispatch on `spec["format"]` in `__main__.py`.
 3. Check with `--stills` (three frames per beat) before rendering.
 
-House rules: no smooth tweens, every piece gets a sound role, no bundled third-party assets, and keep key text
+House rules: stepped paper actors with optional smooth camera/reveal motion, meaningful sound roles,
+no unlicensed third-party assets, and keep key text
 clear of the platform UI zones (top 220 px, bottom about 440 px).

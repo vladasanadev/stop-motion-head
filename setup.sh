@@ -16,8 +16,8 @@ else
 fi
 
 if [ "$(uname)" = "Darwin" ]; then
-  if xcode-select -p >/dev/null 2>&1; then
-    swiftc -O -swift-version 5 -o bin/vision bin/vision.swift 2>/dev/null && echo "built bin/vision (Apple Vision cut-outs)"
+  if xcode-select -p >/dev/null 2>&1 && swiftc -O -swift-version 5 -o bin/vision bin/vision.swift; then
+    echo "built bin/vision (Apple Vision cut-outs)"
   else
     echo "note: install the Xcode command line tools (xcode-select --install) for hair-accurate Apple Vision cut-outs;"
     echo "      falling back to rembg:"; .venv/bin/pip install -q rembg onnxruntime
