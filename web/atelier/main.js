@@ -23,7 +23,10 @@ try {
   const entries = await Promise.all(
     ["runner"].map(async (name) => {
       const im = new Image();
-      im.src = new URL(`assets/${name}.png`, import.meta.url).href;
+      im.src = new URL(
+        `assets/${name === "runner" ? "runner-full" : name}.png`,
+        import.meta.url,
+      ).href;
       await im.decode();
       return [name, im];
     }),

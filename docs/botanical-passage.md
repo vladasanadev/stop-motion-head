@@ -2,7 +2,8 @@
 
 The `/atelier/` route is now a small, live **Three.js diorama**. Its geometry is built in
 `web/atelier/world.js`: a cream paper platform, two coral/lilac arches, folded trees,
-two oversized flowers, five collectible stars and a fixed orthographic camera.
+two oversized flowers, miniature daisies and mushrooms, a teacup snail and a fixed
+orthographic camera. The sun sits low above the flowers. There are no collectible stars.
 
 ## Art direction
 
@@ -13,11 +14,15 @@ necessarily mean a more detailed one. Compare the full composition at thumbnail 
 
 Paper comes from thin extrusions, folded perpendicular planes, matte colors and soft shadows.
 The scenery is real geometry. Only the photographic runner uses a generated texture atlas;
-its two opposing-arm poses swap seven times per second. It stays small, with the cropped
-lower body concealed by the path's continuous paper lip. There is no pig or screen transition.
+its two opposed full-body poses swap seven times per second. Both feet are included in
+`assets/runner-full.png`; sprite anchors align its contact sole to the path. The high wall
+has been replaced by a low curb, so the whole character stays visible. It takes a small
+hop over the teacup snail. There is no pig or screen transition.
 
-Trees sway, paper butterflies flap, and stars bob and turn. Clicking a star scatters paper
-confetti and hides it for three seconds. Pause, character visibility, music, replay and film
+Trees sway and paper butterflies flap. A tiny snail carries a teacup instead of a shell;
+clicking it reveals a little flower for three seconds. The reveal also occurs during the
+15-second film. A miniature watering can and post box reward a closer look.
+Pause, character visibility, music, replay and film
 export remain available outside the wordless canvas. Reduced motion starts paused.
 
 ## Run and reuse

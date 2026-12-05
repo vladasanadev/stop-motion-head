@@ -49,18 +49,6 @@ function archShape(w, h, thickness) {
   s.closePath();
   return s;
 }
-function starShape(r) {
-  const s = new THREE.Shape();
-  for (let i = 0; i < 10; i++) {
-    const a = Math.PI / 2 + (i * Math.PI) / 5,
-      d = i % 2 ? r * 0.44 : r;
-    i
-      ? s.lineTo(Math.cos(a) * d, Math.sin(a) * d)
-      : s.moveTo(Math.cos(a) * d, Math.sin(a) * d);
-  }
-  s.closePath();
-  return s;
-}
 function leafShape(w, h) {
   const s = new THREE.Shape();
   s.moveTo(0, 0);
@@ -73,8 +61,7 @@ export class AtelierWorld {
   constructor(canvas, images) {
     this.canvas = canvas;
     this.showCharacter = true;
-    this.bursts = [];
-    this.stars = [];
+    this.surpriseAt = -100;
     this.sway = [];
     this.petals = [];
     this.renderer = new THREE.WebGLRenderer({
@@ -140,7 +127,9 @@ export class AtelierWorld {
     this.buildIsland();
     this.buildArchitecture();
     this.buildPlants();
-    this.buildCollectibles();
+    this.buildSun();
+    this.buildSmallDetails();
+    this.buildSnail();
     this.buildRunner(images.runner);
     this.buildAir();
     this.raycaster = new THREE.Raycaster();
@@ -201,9 +190,8 @@ export class AtelierWorld {
     // One calm teal garden bed and a cream walkway, not a wall of ornament.
     this.slab(this.scene, 20.9, 4.9, 0.09, C.mint, -0.3, 0.12, -1, 0.7);
     this.slab(this.scene, 21.9, 1.7, 0.06, "#f0e7d0", -0.15, 0.15, 2.25, 0.65);
-    // Continuous paper lip conceals the thigh crop, without dense foreground planting.
-    this.slab(this.scene, 23, 0.22, 0.57, C.paper, 0, 0.17, 3.25, 0.1);
-    this.slab(this.scene, 23.05, 0.34, 0.09, "#fffaf0", 0, 0.74, 3.25, 0.14);
+    // A low curb keeps the route readable without concealing the runner.
+    this.slab(this.scene, 23, 0.16, 0.12, C.paper, 0, 0.17, 3.45, 0.07);
     for (let i = 0; i < 5; i++)
       this.box(
         this.scene,
@@ -284,7 +272,7 @@ export class AtelierWorld {
     g.position.set(x, 0.23, z);
     this.scene.add(g);
     this.box(g, 0.09, height, 0.09, C.deep, 0, height / 2, 0);
-    const leaf = this.extrude(g, leafShape(0.42, 1.25), 0.035, C.teal, {
+    this.extrude(g, leafShape(0.42, 1.25), 0.035, C.teal, {
       y: height * 0.28,
       rz: -0.8,
       ry: 0.2,
@@ -341,43 +329,247 @@ export class AtelierWorld {
         );
     }
   }
-  buildCollectibles() {
-    for (let i = 0; i < 5; i++) {
-      const star = this.extrude(this.scene, starShape(0.27), 0.11, C.yellow, {
-        x: -7.8 + i * 3.8,
-        y: 1.76,
-        z: 1.82,
-      });
-      star.userData = { baseY: 1.76, phase: i * 0.8, collected: -100 };
-      this.stars.push(star);
-    }
-    // A single floating paper moon, far enough back to preserve the negative space.
-    const moon = this.mesh(new THREE.SphereGeometry(0.64, 32, 16), C.yellow, {
+  buildSun() {
+    const sun = this.mesh(new THREE.SphereGeometry(0.64, 32, 16), C.yellow, {
       x: 7.7,
-      y: 7.5,
-      z: -5.7,
+      y: 5.65,
+      z: -5.0,
     });
-    moon.scale.z = 0.16;
-    this.scene.add(moon);
-    const orbit = new THREE.Mesh(
-      new THREE.RingGeometry(1.02, 1.035, 64),
+    sun.scale.z = 0.16;
+    sun.castShadow = false;
+    sun.receiveShadow = false;
+    this.scene.add(sun);
+    const halo = new THREE.Mesh(
+      new THREE.RingGeometry(0.84, 0.852, 64),
       this.material("#bdd1d6"),
     );
-    orbit.position.copy(moon.position);
-    orbit.rotation.x = 0.38;
-    this.scene.add(orbit);
+    halo.position.copy(sun.position);
+    halo.rotation.x = 0.15;
+    this.scene.add(halo);
+  }
+  smallDaisy(x, z, size = 1) {
+    const g = new THREE.Group();
+    g.position.set(x, 0.23, z);
+    g.scale.setScalar(size);
+    this.scene.add(g);
+    this.box(g, 0.035, 0.45, 0.035, C.deep, 0, 0.225, 0);
+    for (let i = 0; i < 5; i++) {
+      const a = (i * TAU) / 5,
+        petal = this.mesh(new THREE.CircleGeometry(0.12, 12), C.paper, {
+          x: Math.sin(a) * 0.14,
+          y: 0.5 + Math.cos(a) * 0.14,
+          z: 0.02,
+        });
+      g.add(petal);
+    }
+    g.add(
+      this.mesh(new THREE.CircleGeometry(0.075, 16), C.yellow, {
+        y: 0.5,
+        z: 0.04,
+      }),
+    );
+    this.sway.push({ mesh: g, phase: x * 3, axis: "z", amount: 0.04 });
+  }
+  mushroom(x, z, size) {
+    const g = new THREE.Group();
+    g.position.set(x, 0.23, z);
+    g.scale.setScalar(size);
+    this.scene.add(g);
+    this.box(g, 0.12, 0.35, 0.12, C.paper, 0, 0.175, 0);
+    const cap = this.mesh(new THREE.ConeGeometry(0.34, 0.22, 12), C.coral, {
+      y: 0.43,
+    });
+    g.add(cap);
+    // Three small printed dots, all in the same paper palette.
+    for (const [px, py, pz] of [
+      [-0.12, 0.43, 0.19],
+      [0.12, 0.44, 0.14],
+      [0, 0.49, -0.06],
+    ]) {
+      const dot = this.mesh(new THREE.SphereGeometry(0.035, 8, 6), C.paper, {
+        x: px,
+        y: py,
+        z: pz,
+      });
+      dot.scale.y = 0.3;
+      g.add(dot);
+    }
+  }
+  buildSmallDetails() {
+    for (const [x, z, s] of [
+      [-10.2, 0.1, 0.9],
+      [-9.7, 0.35, 0.65],
+      [-6.9, 0.05, 0.75],
+      [-1.6, -1.4, 0.8],
+      [-1.2, -1.25, 0.55],
+      [3.35, -0.2, 0.7],
+      [8.3, -2.35, 0.8],
+    ])
+      this.smallDaisy(x, z, s);
+    this.mushroom(-7.1, 1.0, 0.9);
+    this.mushroom(-7.65, 1.15, 0.62);
+    this.mushroom(3.4, -1.3, 0.8);
+    this.mushroom(3.85, -1.1, 0.55);
+    // A tiny watering can lives by the giant flowers.
+    const can = new THREE.Group();
+    can.position.set(5.8, 0.23, 1.05);
+    this.scene.add(can);
+    can.add(
+      this.mesh(new THREE.CylinderGeometry(0.23, 0.2, 0.4, 20), C.lilac, {
+        y: 0.22,
+      }),
+    );
+    const spout = this.mesh(
+      new THREE.CylinderGeometry(0.07, 0.09, 0.55, 12),
+      C.lilac,
+      { x: 0.32, y: 0.37, rz: -0.9 },
+    );
+    can.add(spout);
+    can.add(
+      this.mesh(
+        new THREE.TorusGeometry(0.23, 0.035, 6, 24, Math.PI * 1.5),
+        C.lilac,
+        { x: -0.21, y: 0.28, rz: 0.8 },
+      ),
+    );
+    // A few broad flat stones make a small side path toward the main arch.
+    for (const [x, z, rotation] of [
+      [-4.3, 1.15, 0.1],
+      [-4.05, 1.62, -0.1],
+      [-3.8, 2, 0.1],
+    ]) {
+      const stone = this.slab(
+        this.scene,
+        0.52,
+        0.3,
+        0.04,
+        C.paper,
+        x,
+        0.23,
+        z,
+        0.12,
+      );
+      stone.rotation.z = rotation;
+    }
+    // A miniature post box adds one small human-scale object.
+    const post = new THREE.Group();
+    post.position.set(-2.9, 0.23, -1.75);
+    this.scene.add(post);
+    this.box(post, 0.07, 0.8, 0.07, C.deep, 0, 0.4, 0);
+    this.box(post, 0.55, 0.33, 0.29, C.rose, 0, 0.83, 0);
+    this.box(post, 0.33, 0.025, 0.018, C.coral, 0, 0.86, 0.155);
+    this.box(post, 0.04, 0.22, 0.04, C.coral, 0.32, 1.02, 0);
+    this.box(post, 0.16, 0.1, 0.035, C.coral, 0.38, 1.09, 0);
+  }
+  buildSnail() {
+    this.snail = new THREE.Group();
+    this.scene.add(this.snail);
+    const bodyShape = new THREE.Shape();
+    bodyShape.moveTo(-0.58, 0);
+    bodyShape.quadraticCurveTo(-0.65, 0.18, -0.25, 0.24);
+    bodyShape.lineTo(0.35, 0.24);
+    bodyShape.quadraticCurveTo(0.57, 0.56, 0.67, 0.35);
+    bodyShape.lineTo(0.7, 0.05);
+    bodyShape.quadraticCurveTo(0.1, -0.07, -0.58, 0);
+    this.extrude(this.snail, bodyShape, 0.18, C.teal, { z: -0.09 });
+    for (const z of [-0.075, 0.075]) {
+      const stalk = this.box(
+        this.snail,
+        0.025,
+        0.24,
+        0.025,
+        C.deep,
+        0.62,
+        0.48,
+        z,
+      );
+      stalk.rotation.z = -0.22;
+      this.snail.add(
+        this.mesh(new THREE.SphereGeometry(0.045, 12, 8), C.deep, {
+          x: 0.65,
+          y: 0.61,
+          z,
+        }),
+      );
+    }
+    // A folded teacup takes the place of a shell.
+    this.snail.add(
+      this.mesh(new THREE.CylinderGeometry(0.37, 0.37, 0.055, 32), C.rose, {
+        x: -0.12,
+        y: 0.27,
+      }),
+    );
+    const profile = [
+      new THREE.Vector2(0.23, 0),
+      new THREE.Vector2(0.3, 0.36),
+      new THREE.Vector2(0.265, 0.36),
+      new THREE.Vector2(0.2, 0.04),
+    ];
+    this.snail.add(
+      this.mesh(new THREE.LatheGeometry(profile, 32), C.paper, {
+        x: -0.12,
+        y: 0.3,
+      }),
+    );
+    this.snail.add(
+      this.mesh(new THREE.CylinderGeometry(0.26, 0.26, 0.018, 32), C.coral, {
+        x: -0.12,
+        y: 0.61,
+      }),
+    );
+    this.snail.add(
+      this.mesh(new THREE.TorusGeometry(0.16, 0.035, 8, 24), C.paper, {
+        x: -0.45,
+        y: 0.49,
+      }),
+    );
+    this.cupFlower = new THREE.Group();
+    this.cupFlower.position.set(-0.12, 0.63, 0);
+    this.snail.add(this.cupFlower);
+    this.box(this.cupFlower, 0.025, 0.36, 0.025, C.deep, 0, 0.18, 0);
+    for (let i = 0; i < 5; i++) {
+      const a = (i * TAU) / 5;
+      this.cupFlower.add(
+        this.mesh(new THREE.CircleGeometry(0.085, 12), C.rose, {
+          x: Math.sin(a) * 0.1,
+          y: 0.39 + Math.cos(a) * 0.1,
+          z: 0.03,
+        }),
+      );
+    }
+    this.cupFlower.add(
+      this.mesh(new THREE.CircleGeometry(0.05, 12), C.yellow, {
+        y: 0.39,
+        z: 0.04,
+      }),
+    );
+    this.cupSteam = [];
+    for (let i = 0; i < 2; i++) {
+      const strip = this.box(
+        this.snail,
+        0.045,
+        0.28,
+        0.015,
+        C.paper,
+        -0.24 + i * 0.22,
+        0.88,
+        0.01,
+      );
+      this.cupSteam.push(strip);
+    }
+    this.interactive = [...this.snail.children];
   }
   buildRunner(image) {
-    this.runnerTextures = [120, 1007].map((x) => {
+    this.runnerTextures = [0, 740].map((x) => {
       const t = new THREE.Texture(image);
       t.colorSpace = THREE.SRGBColorSpace;
-      t.repeat.set(680 / 1774, 1);
-      t.offset.set(x / 1774, 0);
+      t.repeat.set(768 / image.width, 1);
+      t.offset.set(x / image.width, 0);
       t.needsUpdate = true;
       return t;
     });
     this.runner = new THREE.Mesh(
-      new THREE.PlaneGeometry(1.38, 1.8),
+      new THREE.PlaneGeometry(1.7625, 2.35).translate(-0.2, 1.11, 0),
       new THREE.MeshBasicMaterial({
         map: this.runnerTextures[0],
         transparent: true,
@@ -418,52 +610,45 @@ export class AtelierWorld {
   scatter(x, y, t) {
     this.pointer.set((x / W) * 2 - 1, 1 - (y / H) * 2);
     this.raycaster.setFromCamera(this.pointer, this.camera);
-    const hit = this.raycaster.intersectObjects(
-      this.stars.filter((s) => s.visible),
-    )[0];
-    if (!hit) return;
-    hit.object.userData.collected = t;
-    const origin = hit.object.position.clone(),
-      bits = [];
-    for (let i = 0; i < 8; i++) {
-      const bit = this.mesh(
-        new THREE.PlaneGeometry(0.1, 0.17),
-        i % 2 ? C.yellow : C.paper,
-      );
-      bit.position.copy(origin);
-      this.scene.add(bit);
-      bits.push(bit);
-    }
-    this.bursts.push({ t, origin, bits });
+    if (this.raycaster.intersectObjects(this.interactive, true).length)
+      this.surpriseAt = t;
   }
   reset() {
-    for (const b of this.bursts)
-      for (const bit of b.bits) {
-        this.scene.remove(bit);
-        bit.geometry.dispose();
-      }
-    this.bursts = [];
-    for (const star of this.stars) star.userData.collected = -100;
+    this.surpriseAt = -100;
   }
   render(t) {
     for (const s of this.sway)
       s.mesh.rotation[s.axis] = Math.sin(t * 1.2 + s.phase) * s.amount;
-    for (const star of this.stars) {
-      star.visible = t - star.userData.collected > 3;
-      star.position.y =
-        star.userData.baseY + Math.sin(t * 2 + star.userData.phase) * 0.12;
-      star.rotation.y = t * 0.8 + star.userData.phase;
+    const snailX = 1.3 + Math.sin(t * 0.27) * 0.48;
+    this.snail.position.set(snailX, 0.25, 2.5);
+    this.snail.rotation.z = Math.sin(t * 2) * 0.012;
+    const surpriseAge = t - this.surpriseAt;
+    const automatic =
+      t % 15 > 5.9 && t % 15 < 9.4
+        ? Math.min(1, ((t % 15) - 5.9) * 3, (9.4 - (t % 15)) * 3)
+        : 0;
+    const clicked =
+      surpriseAge >= 0 && surpriseAge < 3
+        ? Math.min(1, (3 - surpriseAge) * 4)
+        : 0;
+    const bloom = Math.max(0, automatic, clicked);
+    this.cupFlower.scale.setScalar(Math.max(0.001, bloom));
+    for (let i = 0; i < 2; i++) {
+      this.cupSteam[i].position.y = 0.82 + ((t * 0.3 + i * 0.25) % 0.45);
+      this.cupSteam[i].rotation.z = Math.sin(t * 2 + i) * 0.22;
+      this.cupSteam[i].visible = bloom < 0.2;
     }
-    const run = ((Math.floor(t * 14) / 14) * 0.072) % 1;
+    const run = ((Math.floor(t * 14) / 14) * 0.072) % 1,
+      x = -10.7 + run * 21.4;
+    // Fully visible feet land on the route. A small hop clears the passing teacup snail.
+    const hop = Math.max(0, 1 - Math.abs(x - snailX) / 1.45);
+    const jump = Math.sin((hop * Math.PI) / 2) * 1.25;
     this.runner.visible = this.runnerShadow.visible = this.showCharacter;
-    this.runner.position.set(
-      -10.7 + run * 21.4,
-      1.06 + (poseAt(t) ? 0.025 : 0),
-      2.2,
-    );
+    this.runner.position.set(x, 0.245 + jump + (poseAt(t) ? 0.025 : 0), 2.65);
     this.runner.material.map = this.runnerTextures[poseAt(t)];
-    this.runnerShadow.position.set(this.runner.position.x, 0.24, 2.2);
-    // Entry and exit are softly tucked behind the end arches/planting.
+    this.runnerShadow.position.set(x, 0.24, 2.65);
+    this.runnerShadow.material.opacity = 0.15 - jump * 0.07;
+    this.runnerShadow.scale.set(1 + jump * 0.25, 0.45 + jump * 0.12, 1);
     this.runner.material.opacity = Math.min(1, run * 30, (1 - run) * 30);
     for (const { g, left, right, i } of this.petals) {
       g.position.set(
@@ -477,30 +662,6 @@ export class AtelierWorld {
       left.rotation.y = flap;
       right.rotation.y = -flap;
     }
-    for (const b of this.bursts)
-      for (let i = 0; i < b.bits.length; i++) {
-        const bit = b.bits[i],
-          age = t - b.t,
-          a = (i * TAU) / 8;
-        bit.position
-          .copy(b.origin)
-          .add(
-            new THREE.Vector3(
-              Math.cos(a) * age,
-              age * 1.8 - age * age,
-              Math.sin(a) * age * 0.6,
-            ),
-          );
-        bit.rotation.set(age * 3, a + age, age * 2);
-        bit.visible = age < 1.25;
-      }
-    const dead = this.bursts.filter((b) => t - b.t >= 1.25);
-    for (const b of dead)
-      for (const bit of b.bits) {
-        this.scene.remove(bit);
-        bit.geometry.dispose();
-      }
-    this.bursts = this.bursts.filter((b) => t - b.t < 1.25);
     this.renderer.render(this.scene, this.camera);
   }
 }
