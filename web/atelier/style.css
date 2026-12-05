@@ -6,7 +6,7 @@ body {
   margin: 0;
   width: 100%;
   height: 100%;
-  background: #211b18;
+  background: #dce9ee;
   overflow: hidden;
 }
 body {
@@ -33,12 +33,12 @@ nav {
   transform: translateX(-50%);
   display: flex;
   gap: 3px;
-  border: 1px solid #e7cfa529;
-  background: #292018a6;
+  border: 1px solid #738c9326;
+  background: #f7faf5bd;
   backdrop-filter: blur(16px);
   border-radius: 40px;
   padding: 5px;
-  opacity: 0.22;
+  opacity: 0.65;
   transition: opacity 0.2s;
 }
 nav:hover,
@@ -53,18 +53,18 @@ button {
   display: grid;
   place-items: center;
   background: transparent;
-  color: #f6e8d0;
+  color: #446568;
   cursor: pointer;
 }
 button:hover {
-  background: #e2be8630;
+  background: #88b9ac29;
 }
 button:disabled {
   opacity: 0.3;
   cursor: wait;
 }
 button:focus-visible {
-  outline: 2px solid #ead4b5;
+  outline: 2px solid #497e77;
   outline-offset: 2px;
 }
 svg {
@@ -82,10 +82,10 @@ output {
   left: 50%;
   transform: translateX(-50%);
   border-radius: 20px;
-  background: #292018c9;
+  background: #f7faf5ed;
   padding: 8px 14px;
   font: 12px system-ui;
-  color: #f6e8d0;
+  color: #446568;
 }
 output:empty {
   display: none;

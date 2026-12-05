@@ -21,7 +21,7 @@ function message(s) {
 }
 try {
   const entries = await Promise.all(
-    ["garden", "foreground", "runner"].map(async (name) => {
+    ["runner"].map(async (name) => {
       const im = new Image();
       im.src = new URL(`assets/${name}.png`, import.meta.url).href;
       await im.decode();
@@ -30,6 +30,15 @@ try {
   );
   world = new AtelierWorld(canvas, Object.fromEntries(entries));
   world.showCharacter = !query.has("landscape");
+  document
+    .querySelector("#character")
+    .setAttribute("aria-pressed", String(world.showCharacter));
+  document
+    .querySelector("#character")
+    .setAttribute(
+      "aria-label",
+      world.showCharacter ? "Hide character" : "Show character",
+    );
   buttons.forEach((b) => (b.disabled = false));
 } catch (e) {
   status.textContent = "The scene could not load. Please reload.";
@@ -108,7 +117,11 @@ document.querySelector("#sound").onclick = async (e) => {
 document.querySelector("#replay").onclick = () => {
   time = 0;
   paused = false;
-  world.bursts = [];
+  world.reset();
+  document
+    .querySelector("#pause")
+    .setAttribute("aria-label", "Pause animation");
+  document.querySelector("#pause").setAttribute("title", "Pause");
   if (sound) playAudio();
 };
 canvas.addEventListener("pointerdown", (e) => {
@@ -116,7 +129,7 @@ canvas.addEventListener("pointerdown", (e) => {
   world.scatter(
     ((e.clientX - r.left) / r.width) * W,
     ((e.clientY - r.top) / r.height) * H,
-    time,
+    fixed ?? time,
   );
 });
 async function exactExport() {
@@ -177,7 +190,7 @@ async function browserExport() {
   const url = URL.createObjectURL(new Blob(chunks, { type: mime })),
     a = document.createElement("a");
   a.href = url;
-  a.download = `botanical-passage.${mime.includes("mp4") ? "mp4" : "webm"}`;
+  a.download = `paper-garden.${mime.includes("mp4") ? "mp4" : "webm"}`;
   document.body.append(a);
   a.click();
   a.remove();
@@ -187,7 +200,7 @@ async function browserExport() {
 document.querySelector("#record").onclick = async () => {
   if (recording) return;
   recording = true;
-  world.bursts = [];
+  world.reset();
   buttons.forEach((b) => (b.disabled = true));
   stopAudio();
   try {

@@ -52,10 +52,11 @@ images stay in the browser and are not persisted or sent to a server.
 
 Read `docs/style.md` before drawing or generating new assets.
 
-For a richer image-led landscape, see `docs/botanical-passage.md` and `web/atelier/`.
-This is a visual study using generated scenery and separate animated layers, not a 3D
-mesh world. Label that distinction honestly. If the brief asks to start with one landscape,
-finish that composition and motion study before expanding to multiple settings.
+For a modern 3D browser-game scene, see `docs/botanical-passage.md` and `web/atelier/`.
+This route uses vendored Three.js, simple paper geometry and a photographic runner atlas.
+Prefer readable silhouettes, restrained colors and negative space to dense ornament.
+If the brief asks to start with one landscape, finish that composition and motion study
+before expanding to multiple settings. Label image-backed scenery and real 3D honestly.
 
 - Start with a visible visual hook. No loading-title intro. If the user asks for no words,
   keep all typography, explanatory cards and captions out of the film canvas.
