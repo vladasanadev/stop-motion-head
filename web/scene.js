@@ -731,17 +731,47 @@ export class PaperWorld {
       // The two trousers are independent paper pieces. Torso overlaps their hinges.
       const scale = 0.455;
       c.scale(scale, scale);
+      c.translate(-496, -1024);
       c.save();
-      c.translate(-47, -434);
-      c.rotate(Math.sin(phase) * 0.065);
-      c.drawImage(a, 313, 545, 178, 479, -147, -45, 178, 479);
+      c.translate(447, 590);
+      c.rotate(Math.sin(phase) * 0.035);
+      c.translate(-447, -590);
+      path(c, [
+        [425, 536],
+        [500, 536],
+        [492, 642],
+        [480, 736],
+        [467, 851],
+        [452, 957],
+        [453, 1024],
+        [307, 1024],
+        [307, 947],
+        [350, 775],
+        [376, 661],
+        [407, 570],
+      ]);
+      c.clip();
+      c.drawImage(a, 0, 0);
       c.restore();
       c.save();
-      c.translate(66, -434);
-      c.rotate(-Math.sin(phase) * 0.065);
-      c.drawImage(a, 485, 545, 144, 479, -61, -45, 144, 479);
+      c.translate(547, 590);
+      c.rotate(-Math.sin(phase) * 0.035);
+      c.translate(-547, -590);
+      path(c, [
+        [500, 536],
+        [587, 536],
+        [606, 825],
+        [631, 1024],
+        [469, 1024],
+        [464, 957],
+        [473, 844],
+        [480, 732],
+        [486, 639],
+      ]);
+      c.clip();
+      c.drawImage(a, 0, 0);
       c.restore();
-      c.drawImage(a, 303, 12, 386, 668, -193, -1012, 386, 668);
+      c.drawImage(a, 303, 12, 386, 668, 303, 12, 386, 668);
     }
     c.restore();
     c.save();
