@@ -13,10 +13,10 @@ npx skills add vladasanadev/stop-motion-head
 
 [Play the live demo](https://paper-me-three-worlds.vercel.app) · [Browser guide](docs/browser-world.md) · [Export a film](docs/capture.md)
 
-**Modern 3D paper garden:** [Open the first landscape](https://paper-me-three-worlds.vercel.app/atelier/)
-Folded trees, simple arches, miniature garden details and a teacup snail, with a small
-full-body two-pose photographic runner. Real Three.js geometry, a fixed camera and no screen-wide transitions.
-[How the scene works](docs/botanical-passage.md).
+**Moss & Neon — interactive 3D paper world:** [Play the expanded course](https://paper-me-three-worlds.vercel.app/atelier/)
+A mushroom forest, neon greenhouse, friendly paper monster and a photo character with a
+gentle stride. Arrows/WASD move, Space jumps, E interacts, V shows the whole world.
+Keyboard, touch, clickable objects and a 15-second film export. [How it works](docs/botanical-passage.md).
 
 ![Paper Me, Three Worlds — flower arcade, neon city and moon garden](docs/demo.gif)
 

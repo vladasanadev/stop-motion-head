@@ -53,7 +53,9 @@ images stay in the browser and are not persisted or sent to a server.
 Read `docs/style.md` before drawing or generating new assets.
 
 For a modern 3D browser-game scene, see `docs/botanical-passage.md` and `web/atelier/`.
-This route uses vendored Three.js, simple paper geometry and a photographic runner atlas.
+This route uses vendored Three.js, paper geometry and a three-pose photographic atlas.
+It includes keyboard/touch movement, a grounded jump, object reactions and an overview.
+Keep knees low for a gentle gait; use a true idle pose when movement stops.
 Prefer readable silhouettes, restrained colors and negative space to dense ornament.
 If the brief asks to start with one landscape, finish that composition and motion study
 before expanding to multiple settings. Label image-backed scenery and real 3D honestly.
@@ -103,7 +105,7 @@ remain in `docs/portrait-reels.md`; spec details are in `docs/spec.md`.
    foreground occlusion and actual play/upload/music controls. Check browser errors.
 2. Check the exported film's dimensions, frame count, duration and audio. Watch samples from
    all acts. Do not call a generated recording a live website.
-3. Run relevant checks: `node --test tests/world.test.mjs` for timeline logic;
+3. Run relevant checks: `node --test tests/*.test.mjs` for timeline and movement logic;
    `python -m unittest discover -s tests -v` for Python tools (Pillow, NumPy, imageio-ffmpeg).
 4. Give the user the actual page / video / source requested. Describe supported capabilities
    accurately. Do not guarantee views, engagement or virality.

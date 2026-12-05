@@ -2,6 +2,8 @@ import { AtelierWorld, W, H } from "./world.js";
 const canvas = document.querySelector("canvas"),
   status = document.querySelector("#status");
 const buttons = [...document.querySelectorAll("button")];
+const keys = new Set();
+let jumpQueued = false;
 let world,
   time = 0,
   prev = performance.now(),
@@ -24,7 +26,7 @@ try {
     ["runner"].map(async (name) => {
       const im = new Image();
       im.src = new URL(
-        `assets/${name === "runner" ? "runner-full" : name}.png`,
+        `assets/${name === "runner" ? "runner-gentle" : name}.png`,
         import.meta.url,
       ).href;
       await im.decode();
@@ -51,7 +53,22 @@ function frame(now) {
   const dt = Math.min(0.05, (now - prev) / 1000);
   prev = now;
   if (!recording) {
-    if (!paused) time += dt;
+    if (!paused) {
+      time += dt;
+      world.step(
+        dt,
+        {
+          x:
+            Number(keys.has("ArrowRight") || keys.has("KeyD")) -
+            Number(keys.has("ArrowLeft") || keys.has("KeyA")),
+          z:
+            Number(keys.has("ArrowDown") || keys.has("KeyS")) -
+            Number(keys.has("ArrowUp") || keys.has("KeyW")),
+        },
+        jumpQueued,
+      );
+      jumpQueued = false;
+    }
     world.render(fixed ?? time);
   }
   requestAnimationFrame(frame);
@@ -86,8 +103,105 @@ function playAudio(start = 0, loop = true) {
   source.connect(gain);
   source.start(0, start % 15);
 }
+function syncControls() {
+  const play = document.querySelector("#play"),
+    pause = document.querySelector("#pause");
+  play.setAttribute("aria-pressed", String(world.manual));
+  play.setAttribute("aria-label", world.manual ? "Watch demo" : "Take control");
+  play.title = world.manual ? "Watch demo" : "Take control";
+  pause.setAttribute(
+    "aria-label",
+    paused ? "Play animation" : "Pause animation",
+  );
+  pause.title = paused ? "Play" : "Pause";
+  document
+    .querySelector("#overview")
+    .setAttribute("aria-pressed", String(world.overview));
+}
+function takeControl() {
+  if (recording) return;
+  world.takeControl(fixed ?? time);
+  if (paused && sound) playAudio(time);
+  paused = false;
+  syncControls();
+}
+function clearInput() {
+  keys.clear();
+  jumpQueued = false;
+}
+document.querySelector("#play").onclick = () => {
+  if (world.manual) {
+    time = 0;
+    world.reset();
+    paused = false;
+    if (sound) playAudio();
+  } else takeControl();
+  syncControls();
+};
+document.querySelector("#overview").onclick = () => {
+  world.overview = !world.overview;
+  syncControls();
+};
+document.querySelector("#interact").onclick = () => {
+  world.interactNearest(fixed ?? time);
+};
+window.addEventListener("keydown", (e) => {
+  if (recording || /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) return;
+  if (
+    [
+      "ArrowLeft",
+      "ArrowRight",
+      "ArrowUp",
+      "ArrowDown",
+      "KeyW",
+      "KeyA",
+      "KeyS",
+      "KeyD",
+      "Space",
+    ].includes(e.code)
+  ) {
+    e.preventDefault();
+    takeControl();
+    keys.add(e.code);
+    if (e.code === "Space" && !e.repeat) jumpQueued = true;
+  }
+  if (e.code === "KeyE") {
+    e.preventDefault();
+    world.interactNearest(fixed ?? time);
+  }
+  if (e.code === "KeyV" && !e.repeat) {
+    world.overview = !world.overview;
+    syncControls();
+  }
+});
+window.addEventListener("keyup", (e) => keys.delete(e.code));
+window.addEventListener("blur", clearInput);
+for (const button of document.querySelectorAll("[data-key]")) {
+  const release = () => keys.delete(button.dataset.key);
+  button.addEventListener("pointerdown", (e) => {
+    e.preventDefault();
+    takeControl();
+    button.setPointerCapture(e.pointerId);
+    keys.add(button.dataset.key);
+    if (button.dataset.key === "Space") jumpQueued = true;
+  });
+  button.addEventListener("pointerup", release);
+  button.addEventListener("pointercancel", release);
+  button.addEventListener("lostpointercapture", release);
+}
+canvas.addEventListener("pointermove", (e) => {
+  const r = canvas.getBoundingClientRect();
+  canvas.style.cursor = world.hit(
+    ((e.clientX - r.left) / r.width) * W,
+    ((e.clientY - r.top) / r.height) * H,
+  )
+    ? "pointer"
+    : "default";
+});
+syncControls();
 document.querySelector("#pause").onclick = (e) => {
   paused = !paused;
+  clearInput();
   e.currentTarget.setAttribute(
     "aria-label",
     paused ? "Play animation" : "Pause animation",
@@ -121,6 +235,8 @@ document.querySelector("#replay").onclick = () => {
   time = 0;
   paused = false;
   world.reset();
+  clearInput();
+  syncControls();
   document
     .querySelector("#pause")
     .setAttribute("aria-label", "Pause animation");
@@ -128,6 +244,7 @@ document.querySelector("#replay").onclick = () => {
   if (sound) playAudio();
 };
 canvas.addEventListener("pointerdown", (e) => {
+  if (recording) return;
   const r = canvas.getBoundingClientRect();
   world.scatter(
     ((e.clientX - r.left) / r.width) * W,
@@ -204,6 +321,9 @@ document.querySelector("#record").onclick = async () => {
   if (recording) return;
   recording = true;
   world.reset();
+  world.overview = false;
+  clearInput();
+  syncControls();
   buttons.forEach((b) => (b.disabled = true));
   stopAudio();
   try {
@@ -221,6 +341,8 @@ document.querySelector("#record").onclick = async () => {
   } finally {
     recording = false;
     time = 0;
+    world.reset();
+    syncControls();
     buttons.forEach((b) => (b.disabled = false));
     if (sound && !paused) playAudio();
   }
@@ -229,6 +351,7 @@ let wasPaused = paused;
 document.addEventListener("visibilitychange", () => {
   if (recording) return;
   if (document.hidden) {
+    clearInput();
     wasPaused = paused;
     paused = true;
     stopAudio();
