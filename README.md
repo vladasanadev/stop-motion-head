@@ -5,6 +5,8 @@
 Build paper-cut characters, live browser scenes, simple game prototypes and stop-motion videos.
 An installable agent skill with working code, an original score and a remixable example.
 
+Install with Node.js 22.20 or newer (required by the skills installer):
+
 ```bash
 npx skills add vladasanadev/stop-motion-head
 ```
