@@ -13,6 +13,10 @@ npx skills add vladasanadev/stop-motion-head
 
 [Play the live demo](https://paper-me-three-worlds.vercel.app) · [Browser guide](docs/browser-world.md) · [Export a film](docs/capture.md)
 
+**New first-landscape study:** [The Botanical Passage](https://paper-me-three-worlds.vercel.app/atelier/)
+uses richly detailed generated paper scenery, a separate foreground and a tiny two-pose
+runner. One fixed view, no screen-wide transitions. [How this visual prototype works](docs/botanical-passage.md).
+
 ![Paper Me, Three Worlds — flower arcade, neon city and moon garden](docs/demo.gif)
 
 ## Paper Me, Three Worlds

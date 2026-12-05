@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Paper Me — The Botanical Passage</title>
+    <meta
+      name="description"
+      content="A little paper runner in an intricate miniature botanical passage. First landscape study."
+    />
+    <meta name="theme-color" content="#211b18" />
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <main>
+      <canvas
+        id="scene"
+        width="1920"
+        height="1080"
+        role="img"
+        aria-label="An intricate miniature conservatory and flower atelier, with a tiny two-pose paper runner."
+      ></canvas>
+    </main>
+    <nav aria-label="Preview controls">
+      <button id="pause" title="Pause" aria-label="Pause animation" disabled>
+        <svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14" /></svg>
+      </button>
+      <button
+        id="character"
+        title="Show / hide character"
+        aria-label="Hide character"
+        aria-pressed="true"
+        disabled
+      >
+        <svg viewBox="0 0 24 24">
+          <circle cx="12" cy="6" r="3" />
+          <path d="M6 20v-5a6 6 0 0 1 12 0v5" />
+        </svg>
+      </button>
+      <button
+        id="sound"
+        title="Music"
+        aria-label="Enable music"
+        aria-pressed="false"
+        disabled
+      >
+        <svg viewBox="0 0 24 24">
+          <path d="M9 17V5l11-2v12M9 8l11-2" />
+          <ellipse cx="6" cy="18" rx="3" ry="2" />
+          <ellipse cx="17" cy="16" rx="3" ry="2" />
+        </svg>
+      </button>
+      <button id="replay" title="Replay" aria-label="Replay scene" disabled>
+        <svg viewBox="0 0 24 24"><path d="M4 10a8 8 0 1 1 0 5M4 4v6h6" /></svg>
+      </button>
+      <button
+        id="record"
+        title="Export film"
+        aria-label="Export 15-second scene"
+        disabled
+      >
+        <svg viewBox="0 0 24 24">
+          <path d="M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5" />
+        </svg>
+      </button>
+    </nav>
+    <output aria-live="polite" id="status"></output>
+    <script type="module" src="main.js"></script>
+  </body>
+</html>

@@ -52,6 +52,11 @@ images stay in the browser and are not persisted or sent to a server.
 
 Read `docs/style.md` before drawing or generating new assets.
 
+For a richer image-led landscape, see `docs/botanical-passage.md` and `web/atelier/`.
+This is a visual study using generated scenery and separate animated layers, not a 3D
+mesh world. Label that distinction honestly. If the brief asks to start with one landscape,
+finish that composition and motion study before expanding to multiple settings.
+
 - Start with a visible visual hook. No loading-title intro. If the user asks for no words,
   keep all typography, explanatory cards and captions out of the film canvas.
 - Use a restrained palette per world, a clear silhouette and at least three depth layers.
@@ -69,7 +74,10 @@ A ready transparent PNG can be used immediately. For a face-only cutout, run the
 below. The bundled two-character atlas uses explicit source rectangles in `scene.js` and
 articulated trouser layers; an arbitrary uploaded PNG uses a single-piece bob / tilt. Do not
 claim automatic rigging or photo-to-full-body generation. For a new rig, prepare separate
-head, body and limb pieces with generous overlaps at pivots, then define their source bounds.
+  head, body and limb pieces with generous overlaps at pivots, then define their source bounds.
+For deliberately stepped running, a two-pose sprite sheet can be cleaner than cutting limbs
+from one photograph. Keep head size and alignment stable, alternate opposing arm positions,
+and keep a cropped lower body behind an actual foreground mask.
 If image generation is available, use the user's reference and preserve identity, remove
 lettering, keep pieces separate, request transparency and inspect the result before coding.
 
