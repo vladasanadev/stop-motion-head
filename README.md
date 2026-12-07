@@ -20,6 +20,10 @@ Keyboard, touch, clickable objects and a 15-second film export. [How it works](d
 
 ![Paper Me, Three Worlds — flower arcade, neon city and moon garden](docs/demo.gif)
 
+## Unclaimed Jump
+
+[Play the paper airport](https://unclaimed-paper-airport.vercel.app/baggage/): a tiny side-facing paper character on an endless baggage conveyor. Tap to start, tap to jump, click a suitcase for a tiny note. Full-window play with pause, restart and optional music. [Remix guide](docs/baggage-claim.md).
+
 ## Paper Me, Three Worlds
 
 One photographic paper character and her pig companion travel through a flower arcade,
