@@ -1,22 +1,35 @@
-# Unclaimed Jump — playable paper airport
+# Unclaimed — playable paper airport
 
 [Play the live game](https://unclaimed-paper-airport.vercel.app/baggage/).
 
-`web/baggage/` is a full-window Three.js game. A repeating terminal and continuous front conveyor form an endless side-scrolling route. The front camera follows a tiny illustrated paper character, always facing right along her route.
+A full-window Three.js paper airport with a tiny side-facing character. The front camera follows an endless baggage conveyor. Tap the scene to run, then tap again to jump. Space or Up also jumps. The pause, sound and restart icons stay in the top corner; there is no corner title.
 
-- Tap anywhere on the scene to start running automatically.
-- Tap again to jump onto and over small suitcases. Space or Up also jumps.
-- Click a suitcase to open or close its tiny handwritten note in place.
-- The top-corner pause button stops/resumes play; Escape also pauses.
-- Restart returns to the beginning, paused. Focus loss pauses safely.
-- Music is opt-in; opening a case makes a synthesized paper rustle.
+## Read a bag
 
-The three examples are people pleasing, the situationship and 47 open tabs. Notes remain deliberately tiny handwriting on the physical lid, without a modal or zoom. Open states are local to the session and bounded in memory. The belt and airport recycle three rendered sections; travel has no end boundary.
+Tap a suitcase to open it. The character, conveyor and obstacle clock stop immediately. The lid unfolds on a separate clock, and the camera gently centers the bag without changing the front-facing angle. Larger, high-contrast italic lettering stays on the actual lid. Close the bag by tapping it again or using the bottom button. The game resumes only after the lid finishes closing, if it was running before you opened it. If you opened a bag while paused, it stays paused.
 
-The generated four-cell transparent sprite sheet is `assets/vlada-profile-sheet.png`: idle, two running drawings and a tucked-knee jump. It replaces the front-facing photographic avatar with an illustrated side profile. The plane preserves the image cell aspect ratio; no limb stretching or procedural leg rotation is applied. See the asset README for generation details.
+The regular notes are people pleasing, the situationship and 47 open tabs. Little cases along the front of the belt hide three secret notes: not yours to carry, you get to start over, and your next chapter. These expand to regular suitcase size when opened. Pass it on uses native sharing where supported and copies a link otherwise. The recipient opens the corresponding secret bag, paused. No account, storage or backend is required. The only accepted shared values are `?note=0`, `?note=1` and `?note=2`.
 
-`physics.js` contains fixed-step movement, obstacle support and grounded jumps. `batch.js` merges static paper pieces by material. `play-world.js` creates the repeated scene and four-pose character. `main.js` handles tap-to-run/jump, pause, audio and focus loss. Everyone starts paused, including visitors who prefer reduced motion.
+## Airport encounters
 
-Serve `web/` with any static HTTP server and open `/baggage/`. The earlier film composition remains at `/baggage/film.html`. Browser playback needs no build, npm installation, server API, upload, account or database.
+Every terminal section has one of three repeating encounters:
 
-Run `node --test tests/*.test.mjs`. Verify tap-to-start/jump, small-lid clicks, pause and reset in the browser.
+- A paper security guard with a striped arm: wait for it to open or jump past.
+- An impatient child with a balloon and animated paper sound marks.
+- A brass trolley stacked with mismatched cases.
+
+They block the runner at floor level. Grounded jumps clear the low obstacles; there are no injuries, lost lives or punishments. Airport sections, cases and encounters recycle around the player, so the course has no end boundary.
+
+## Sound and assets
+
+The first gesture activates the original background score. Newly synthesized rising jump notes, paper rustles, soft landing taps, security chimes and quiet child squeaks provide feedback. The sound icon mutes both the score and effects. Reading ducks the music; focus loss pauses the game and audio.
+
+The four-cell transparent sprite sheet in `assets/vlada-profile-sheet.png` contains idle, two running drawings and a tucked-knee jump. The plane preserves the image cell aspect ratio; no limb stretching or procedural leg rotation is applied. See the asset README for generation details. Airport encounters are paper geometry made in code.
+
+## Implementation and verification
+
+`physics.js` contains fixed-step movement and grounded jumps. `encounters.js` builds and schedules the three obstacles. `bag-state.js` keeps the lid clock independent of travel and validates shared-note links. `batch.js` merges static paper pieces by material. `play-world.js` creates the repeated scene. `sound.js` synthesizes original effects. `main.js` handles input, reading, sharing, pause and focus loss. Everyone starts paused, including visitors who prefer reduced motion.
+
+Serve `web/` with any static HTTP server and open `/baggage/`. The earlier film composition remains at `/baggage/film.html`. No build, package installation, server API or database is needed for playback.
+
+Run `node --test tests/*.test.mjs`. Interaction tests verify frozen travel during opening/closing, security timing, jumping over the trolley, encounter cycling and shared-note validation. Check real pointer interactions, readable mobile notes, sound, pause and reset in a browser.
