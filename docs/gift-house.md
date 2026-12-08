@@ -25,13 +25,14 @@ and enable its original synthesized music-box score. No runtime dependencies.
 
 ## Capture
 
-`python scripts/serve_world.py --port 4193 --out gift-house-master.mp4`
+```bash
+python scripts/serve_world.py --port 4193 --out gift-house.mp4 \
+  --audio web/gift-house/assets/score.mp3
+```
 
 Open `/gift-house/?capture` and click **Record 15 seconds**. The canvas sends 450
-deterministic 1080p frames to the local encoder, without the page controls. The
-shared server currently uses the main demo's audio; replace that audio with
-`web/gift-house/assets/score.mp3` using FFmpeg (`-map 0:v -map 1:a -c:v copy
--c:a aac -t 15 -movflags +faststart`) for this scene's soundtrack.
+deterministic 1080p frames to the local encoder, without the page controls, and the
+server includes this scene's original music-box score.
 
 ## Asset generation prompts
 

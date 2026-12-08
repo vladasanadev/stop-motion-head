@@ -20,6 +20,12 @@ Keyboard, touch, clickable objects and a 15-second film export. [How it works](d
 
 ![Paper Me, Three Worlds — flower arcade, neon city and moon garden](docs/demo.gif)
 
+## Dreamcore — Paper After Midnight
+
+Floating flower lanterns above a mint-and-rose city, an impossible distant tower,
+swaying paper ribbons and slow drifting mist. A wordless 15-second landscape film
+with original ambient music. [Remix and capture](docs/dreamcore.md).
+
 ## The Paper Gift House
 
 A landscape illustration becomes a live paper scene: cat, gingerbread and robot puppets,

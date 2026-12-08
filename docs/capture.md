@@ -49,3 +49,6 @@ check duration, level and licensing. Audio may not autoplay without a user gestu
 Verify 1920×1080, 30 fps, 450 frames, 15.0 seconds and a stereo audio stream. Inspect at
 least one frame per act plus each transition. Look for limb seams, clipped foreground,
 blank first frames and unwanted words. Check that the final audio fades rather than clicks.
+
+For a scene-specific soundtrack, pass `--audio path/to/score.mp3` to the local
+server. The default remains the original Paper Me score.

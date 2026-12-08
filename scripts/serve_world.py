@@ -20,7 +20,9 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--port', type=int, default=4173)
     parser.add_argument('--out', type=Path, default=Path('paper-me-three-worlds.mp4'))
+    parser.add_argument('--audio', type=Path, default=ROOT / 'web/assets/paper-worlds.mp3')
     args = parser.parse_args()
+    if not args.audio.is_file(): parser.error('Audio file does not exist')
     out = args.out.resolve(); out.parent.mkdir(parents=True, exist_ok=True)
     encoder = shutil.which('ffmpeg')
     if not encoder:
@@ -56,7 +58,7 @@ def main():
                 if Handler.proc and Handler.proc.poll() is None: return self.reply({'error': 'Export already running'}, 409)
                 Handler.count = 0
                 log = open(out.with_suffix('.render.log'), 'wb')
-                Handler.proc = subprocess.Popen([encoder, '-y', '-loglevel', 'warning', '-f', 'image2pipe', '-framerate', '30', '-vcodec', 'mjpeg', '-i', '-', '-i', str(ROOT / 'web/assets/paper-worlds.mp3'), '-t', '15', '-vf', 'scale=in_range=full:out_range=tv,format=yuv420p,setparams=range=limited:color_primaries=bt709:color_trc=bt709:colorspace=bt709', '-c:v', 'libx264', '-preset', 'medium', '-crf', '17', '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-b:a', '256k', '-movflags', '+faststart', '-color_primaries', 'bt709', '-color_trc', 'bt709', '-colorspace', 'bt709', '-color_range', 'tv', '-bsf:v', 'h264_metadata=video_full_range_flag=0:colour_primaries=1:transfer_characteristics=1:matrix_coefficients=1', str(out)], stdin=subprocess.PIPE, stderr=log)
+                Handler.proc = subprocess.Popen([encoder, '-y', '-loglevel', 'warning', '-f', 'image2pipe', '-framerate', '30', '-vcodec', 'mjpeg', '-i', '-', '-i', str(args.audio.resolve()), '-t', '15', '-vf', 'scale=in_range=full:out_range=tv,format=yuv420p,setparams=range=limited:color_primaries=bt709:color_trc=bt709:colorspace=bt709', '-c:v', 'libx264', '-preset', 'medium', '-crf', '17', '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-b:a', '256k', '-movflags', '+faststart', '-color_primaries', 'bt709', '-color_trc', 'bt709', '-colorspace', 'bt709', '-color_range', 'tv', '-bsf:v', 'h264_metadata=video_full_range_flag=0:colour_primaries=1:transfer_characteristics=1:matrix_coefficients=1', str(out)], stdin=subprocess.PIPE, stderr=log)
                 log.close(); return self.reply({'ok': True})
             if route.path == '/api/render/frame':
                 n = int(parse_qs(route.query).get('n', ['-1'])[0]); length = int(self.headers.get('Content-Length', 0))
