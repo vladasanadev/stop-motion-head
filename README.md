@@ -20,6 +20,13 @@ Keyboard, touch, clickable objects and a 15-second film export. [How it works](d
 
 ![Paper Me, Three Worlds — flower arcade, neon city and moon garden](docs/demo.gif)
 
+## The Paper Gift House
+
+A landscape illustration becomes a live paper scene: cat, gingerbread and robot puppets,
+floating balloons, a confetti chimney and a gift that opens. Image-backed Canvas 2D,
+an original score and a 15-second 1080p capture. [Remix guide](docs/gift-house.md).
+Open `/gift-house/` on the local static server.
+
 ## Unclaimed — paper airport
 
 [Play the paper airport](https://unclaimed-paper-airport.vercel.app/baggage/): a tiny side-facing paper character on an endless baggage conveyor. Tap to start, tap to jump, click a suitcase for a tiny note. Security checks, a noisy little traveller and an overpacked trolley interrupt the course. Opening a bag pauses the world to read its note; tiny secret bags can be shared by link. Full-window play with pause, restart and sound. [Remix guide](docs/baggage-claim.md).

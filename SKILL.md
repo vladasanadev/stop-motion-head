@@ -52,6 +52,11 @@ images stay in the browser and are not persisted or sent to a server.
 
 Read `docs/style.md` before drawing or generating new assets.
 
+For a supplied illustration animated as a landscape paper scene, see `docs/gift-house.md`
+and `web/gift-house/`. Preserve the reference palette; separate a clean background from
+transparent characters, then animate meaningful scene details. Label image-backed scenes
+accurately and do not claim automatic character rigging.
+
 For a modern 3D browser-game scene, see `docs/botanical-passage.md` and `web/atelier/`.
 This route uses vendored Three.js, paper geometry and a three-pose photographic atlas.
 It includes keyboard/touch movement, a grounded jump, object reactions and an overview.
