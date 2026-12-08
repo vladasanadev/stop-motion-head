@@ -24,7 +24,7 @@ They block the runner at floor level. Grounded jumps clear the low obstacles; th
 
 The first gesture activates the original background score. Newly synthesized rising jump notes, paper rustles, soft landing taps, security chimes and quiet child squeaks provide feedback. The sound icon mutes both the score and effects. Reading ducks the music; focus loss pauses the game and audio.
 
-The four-cell transparent sprite sheet in `assets/vlada-profile-sheet.png` contains idle, two running drawings and a tucked-knee jump. The plane preserves the image cell aspect ratio; no limb stretching or procedural leg rotation is applied. See the asset README for generation details. Airport encounters are paper geometry made in code.
+The four-cell transparent sprite sheet in `assets/vlada-profile-run-v2.png` contains idle, alternating contact/passing running drawings and a tucked-knee jump. The plane preserves the image cell aspect ratio; no limb stretching or procedural leg rotation is applied. See the asset README for generation details. Airport encounters are paper geometry made in code.
 
 ## Implementation and verification
 
@@ -33,3 +33,7 @@ The four-cell transparent sprite sheet in `assets/vlada-profile-sheet.png` conta
 Serve `web/` with any static HTTP server and open `/baggage/`. The earlier film composition remains at `/baggage/film.html`. No build, package installation, server API or database is needed for playback.
 
 Run `node --test tests/*.test.mjs`. Interaction tests verify frozen travel during opening/closing, security timing, jumping over the trolley, encounter cycling and shared-note validation. Check real pointer interactions, readable mobile notes, sound, pause and reset in a browser.
+
+## Horizontal demo
+
+Serve with `python scripts/serve_world.py --port 4192 --out airport-horizontal.mp4`, open `/baggage/demo.html`, and press Record horizontal MP4. It captures 450 frames of the real game renderer at 1920 × 1080 with the original score: alternate strides, grounded jumps, a regular bag and a secret bag, each held open before closing. The download link contains sound-effect timings for a finishing mix.

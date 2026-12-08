@@ -1,4 +1,4 @@
-import {PlayWorld} from './play-world.js?v=20261207-course-final';
+import {PlayWorld} from './play-world.js?v=retro-stride';
 import {AirportSound} from './sound.js';
 import {sharedNote} from './bag-state.js';
 const $=s=>document.querySelector(s),canvas=$('canvas'),hint=$('#hint'),status=$('#status'),reading=$('#reading'),sound=new AirportSound();
@@ -11,7 +11,7 @@ function sync(){const active=world?.bagState.active,item=world?.bagState.item;
 }
 function tap(){if(!world||world.bagState.active)return;sound.start();if(paused){paused=false;started=true;}else if(world.player.grounded)jump=true;sync()}
 function close(){if(!world?.bagState.active)return;world.close();sound.rustle();sync();canvas.focus()}
-try{const im=new Image();im.src='./assets/vlada-profile-sheet.png';await im.decode();world=new PlayWorld(canvas,im);const note=sharedNote(location.search);if(note!==null)world.openShared(note);world.setIdle(true);world.render();sync()}catch(e){say('The airport could not load. Please reload.');throw e}
+try{const im=new Image();im.src='./assets/vlada-profile-run-v2.png';await im.decode();world=new PlayWorld(canvas,im);const note=sharedNote(location.search);if(note!==null)world.openShared(note);world.setIdle(true);world.render();sync()}catch(e){say('The airport could not load. Please reload.');throw e}
 canvas.addEventListener('pointerdown',e=>{e.preventDefault();sound.start();const item=world.pick(e.clientX,e.clientY);if(item){jump=false;const opening=world.open(item);sound.open(opening&&item.secret);sync()}else tap();canvas.focus()});
 window.addEventListener('keydown',e=>{if(e.code==='Escape'){if(world.bagState.active)close();else{paused=!paused;started=true;jump=false;sync()}return}if(e.target instanceof HTMLButtonElement)return;if(e.code==='Space'||e.code==='ArrowUp'){e.preventDefault();if(!e.repeat)tap()}});
 $('#pause').onclick=()=>{if(world.bagState.active)return;sound.start();paused=!paused;started=true;jump=false;sync()};

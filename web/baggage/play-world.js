@@ -28,8 +28,10 @@ export class PlayWorld extends BaggageWorld{
    inst.encounters.forEach(m=>this.scene.add(m.g));this.instances.push(inst);
   }
   this.hit=[];this.instances.forEach(inst=>[...inst.bags,...inst.secrets].forEach(b=>b.g.traverse(o=>{if(o.isMesh){o.userData.instance=inst;o.userData.case=b;this.hit.push(o)}})));
-  this.textures=[0,1,2,3].map(i=>{let tx=new T.Texture(image);tx.colorSpace=T.SRGBColorSpace;tx.repeat.set(.25,1);tx.offset.x=i*.25;tx.needsUpdate=true;return tx});
-  this.runner=new T.Mesh(new T.PlaneGeometry(.84*image.width/4/image.height,.84).translate(0,.42,0),new T.MeshBasicMaterial({map:this.textures[0],transparent:true,alphaTest:.12,side:T.DoubleSide,toneMapped:false}));this.scene.add(this.runner);
+  // Explicit atlas bounds keep the wide contact stride intact and anchor every pose at the hips.
+  this.spriteFrames=[{x:0,w:440,hip:285,foot:713},{x:440,w:650,hip:775,foot:703},{x:1090,w:550,hip:1355,foot:705},{x:1640,w:532,hip:1905,foot:713}];
+  this.textures=this.spriteFrames.map(f=>{let tx=new T.Texture(image);tx.colorSpace=T.SRGBColorSpace;tx.repeat.set(f.w/2172,1);tx.offset.x=f.x/2172;tx.needsUpdate=true;return tx});
+  this.runner=new T.Mesh(new T.PlaneGeometry(1,.84).translate(0,.42,0),new T.MeshBasicMaterial({map:this.textures[0],transparent:true,alphaTest:.12,side:T.DoubleSide,toneMapped:false}));this.scene.add(this.runner);
   this.shadow=new T.Mesh(new T.CircleGeometry(.12,20),new T.MeshBasicMaterial({color:'#294945',transparent:true,opacity:.2,depthWrite:false}));this.shadow.rotation.x=-Math.PI/2;this.shadow.scale.y=.4;this.scene.add(this.shadow);
   this.idle=true;this.viewWidth=0;this.viewHeight=0;this.renderer.shadowMap.autoUpdate=false;this.renderer.shadowMap.needsUpdate=true;
   this.camera.position.set(0,3.25,13.8);this.camera.lookAt(0,2.15,.4);this.camera.fov=33;this.camera.updateProjectionMatrix();
@@ -58,7 +60,7 @@ export class PlayWorld extends BaggageWorld{
    inst.extras.forEach((g,i)=>{g.position.set(wrap(-3+i*5.8-t*.25),.99,-1.8);g.scale.setScalar(.5);g.rotation.y=.2});inst.airplane.position.x=wrap(-4.4+t*.08);
    const data=encounterAt(inst.chunk,t);inst.encounters.forEach((m,i)=>{m.g.visible=i===data.type;if(m.g.visible){m.g.position.set(data.x-p.x+offset,.99,2.95);animateEncounter(m,data,t)}});
   });
-  const frame=this.idle?0:!p.grounded?3:p.moving?[1,2][Math.floor(p.distance*4.8)%2]:0;this.runner.material.map=this.textures[frame];this.runner.position.set(offset,.99+p.y,3.32);this.runner.quaternion.copy(this.camera.quaternion);this.shadow.position.set(offset,.95,3.32);this.shadow.material.opacity=.18/(1+p.y*2);
+  const frame=this.idle?0:!p.grounded?3:p.moving?[1,2][Math.floor(p.distance*2.4)%2]:0;const f=this.spriteFrames[frame];this.runner.material.map=this.textures[frame];this.runner.scale.x=.84*f.w/724;this.runner.position.set(offset+.84*(f.x+f.w/2-f.hip)/724,.99+p.y-.84*(724-f.foot)/724,3.32);this.runner.quaternion.copy(this.camera.quaternion);this.shadow.position.set(offset,.95,3.32);this.shadow.material.opacity=.18/(1+p.y*2);
   this.renderer.shadowMap.needsUpdate=true;this.renderer.render(this.scene,this.camera);
  }
 }
